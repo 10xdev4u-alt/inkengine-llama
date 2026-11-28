@@ -965,3 +965,96 @@ RESULTS.md for the honest numeric models.
   NO SPEED CLAIM; CycleAudit `claim<=ci_low repeats>=20 loops=3` remains mandatory.
   Section-3 item (b) remains NO_GO_BLOCKED without a full checkpoint and an
   independent ModelOpt reference.
+
+## M50 - real-weight rank-64 loop-controller BF16-to-F32 no-loss gate (2026-11-28, branch main)
+
+- Closes the next bounded slice of section-3 item (b) after M49: the converter's
+  F32 storage of the rank-64 cross-pass gain/forget controllers on a real
+  checkpoint core layer. Routing-relevant tensors, not just expert dequant
+  math, are now checked against real bytes. Full item (b) remains
+  NO_GO_BLOCKED.
+- Five new ASCII-only, tab-free files under `tools/audit/`: contract
+  `LOOP_CONTROLLER_F32.json` sha256
+  9e26485a82a9b8e241b3d8d9e23904ceba41ea62771cf1a538b1d951a99b1add, checker
+  `check_loop_controller_f32.py` sha256
+  0d7325af84d20eb679d5b7da6a6a25f9da56d1002802fd047ee2d3223ac73097, tests
+  `test_loop_controller_f32.py` sha256
+  7fbad075bea8c0ccbf500b60b3ec59ccce857a3e5504d6b395543b9320bc63c7, scope doc
+  `LOOP_CONTROLLER_F32.md` sha256
+  cdb2211455ddb9dacc757cd0bad844e35a282fda62af1f617240d6da1df762ec, generated
+  `M50_LOOP_CONTROLLER_F32_SUMMARY.json` sha256
+  4d911dfcae5cb47eea1d632a9b517ce987afe04567c4ab94a8e93416d4b79e90.
+- Method: out-of-band bounded HTTP range reads of the real HF
+  `thinkingmachines/Inkling-2-Mini` safetensors (header bytes 0-148415,
+  148416 B, sha256
+  a154b6ce2ead7032e9c0edcdcf020bf819a35f5078a36cce90938abe4d2c5247,
+  header_len 148408, data base 148416, 1244 tensors). Two slices from layer 6
+  (the first core layer of the 3-pass loop): `controllers.mlp.gain_weight`
+  BF16 [2304,64], 1024 B at absolute 2113066848, sha256
+  e7f515df0b8bcc3127dc7cb95c9551afd96830e7d43ff1086de77f5d0b8d0db6, and
+  `controllers.mlp.forget_weight` BF16 [2304,64], 1024 B at absolute 2112771936,
+  sha256 41d291394f49afb48ffd2078648d65772aeaf81d858c14f35ebdc5c0862f92c8.
+  Both are rows 0:8 of 64 columns (512 BF16 values each). Both blobs are
+  embedded base64 in the contract; the offline checker makes no network call
+  and never reads a probe or cache path.
+- The checker calls the REAL converter APIs: `Inkling2LoopModel.filter_tensors`
+  normalizes `model.llm.` to `model.`, gguf-py
+  `TensorNameMap(MODEL_ARCH.INKLING2_LOOP, 24).get_name(...)` plus the converter
+  suffix yields `blk.6.loop_ffn_ctrl_gain.weight` and
+  `blk.6.loop_ffn_ctrl_forget.weight`, and the real
+  `Inkling2LoopModel.tensor_force_quant` returns `F32` for both. Dependency
+  closure is hash-pinned: `conversion/inkling2.py`
+  aace332cd7a8b13fe5ba69abeb59d06fef4f8166aad4232a7f2ef7ae14bdf3d7,
+  `conversion/base.py` 614b6c6be37ba7b4fb15dc4771de524895177da3ec74b155bc4d650ed8c7c6ef,
+  `gguf-py/gguf/tensor_mapping.py` c653a1993368f9967ef3788949f9e71c88b123938889d1180d13ac76b38aa463,
+  `gguf-py/gguf/constants.py` f31289cf677a5125cc37cd58d87228199d5f0a124f583deb95a93fcfd79e086b,
+  `gguf-py/gguf/lazy.py` dbcf8b7376284ab2d920103657cc52c1c62e93fec3856a08a1ae638394e6a7c1.
+- Bit-exact evidence: for each slice `torch.frombuffer(...dtype=bfloat16).float()`
+  and an independent pure-python decoder (each 16-bit BF16 code shifted left 16
+  into an IEEE754 F32 bit pattern, no torch or converter tables) produce the
+  same 2048 F32 bytes, 0 differing bytes. Gain F32 sha256
+  eb350028bd5ccff4da799592fa7fa7b62aa6d360d3ab7747a65fc5ec61c635ed; forget
+  F32 sha256 a2faadc53e137e466999eb16fd4c7ebbf0cb3ebb77dbf7f3b74047c5ab14fb75.
+  A cast-back-through-torch BF16 roundtrip recovers 512/512 values per slice;
+  it is labelled an internal regression invariant only, not independent
+  correctness proof.
+- Fail-closed design: NO_GO sentinel before checks and before output-directory
+  creation, atomic `os.replace` final write, exact top-level contract and
+  summary key sets, checker self-hash and committed-summary digest pins, live
+  source pins, static no-network and no-probe-read self-checks, converter
+  exceptions recorded in `info` while still failing closed. The canonical
+  summary is mandatory by default: a missing summary is NO_GO. A `--bootstrap`
+  flag (default off) permits first-time generation into an output path; its
+  bytes are identical to the canonical file and the lineage is disclosed in
+  `info`. Negative controls use isolated temp trees only and cover tampered
+  blobs/digests, wrong shape/offset/mapped name, source and needle drift,
+  deleted/tampered committed summary, stale PASS overwrite, sentinel/final/all
+  write failures, bootstrap bypass and malformed or extra-key contracts.
+- Two Hy4 Flash subagents (implementation plus independent adversarial review,
+  then a fix pass): review found 1 MEDIUM (a missing canonical summary still
+  passed vacuously) and 3 LOW (a tautological roundtrip check, a test that
+  wrote the real tree, swallowed converter diagnostics with obfuscated tokens),
+  all fixed and re-verified. Canonical checker exit 0, verdict PASS, blocker
+  empty, 32/32 checks, differing bytes gain 0/2048 and forget 0/2048.
+- Commands from the fork root: `python3 tools/audit/check_loop_controller_f32.py
+  --root .`; `python3 -m pytest -q tools/audit/test_loop_controller_f32.py`;
+  `PYTHONPATH=../loopkit/src:gguf-py python3 -m pytest -q tools/audit`;
+  `PYTHONPATH=../loopkit/src python3 -m pytest -q ../loopkit/tests -m 'not kaggle'`;
+  `python3 tools/audit/check_evidence_chain.py --root .`;
+  `python3 tools/audit/check_runtime_evidence_chain.py --root .`;
+  `git diff --check`.
+- Local tests: checker PASS 32/32 with empty blocker; new suite 49 passed plus
+  3 subtests; full `tools/audit` suite 824 passed plus 3 subtests; loopkit fast
+  suite 40 passed, 1 deselected; M39 evidence chain PASS 94/94 and M43 runtime
+  evidence chain PASS 52/52 after the DECISIONS row and this section were
+  appended; `git diff --check` clean; all five new files have 0 non-ASCII bytes
+  and 0 literal tabs. No `src/`, CMake, engine, loopkit doc, network-by-checker,
+  Kaggle kernel, issue or PR.
+- Scope: BF16-to-F32 upcast bit-exactness on 8 rows x 64 columns of the gain and
+  forget controllers of layer 6 of a real checkpoint, plus live verification
+  that the converter stores those routing tensors as F32. NOT full checkpoint
+  conversion parity, NOT tensor or logits parity, NOT an engine run, NOT graph
+  execution and NOT timing. NO SPEED CLAIM; CycleAudit `claim<=ci_low`,
+  `repeats>=20`, `loops=3` remains mandatory for any future number. Section-3
+  item (b) stays NO_GO_BLOCKED without a full checkpoint and an independent
+  ModelOpt reference.
