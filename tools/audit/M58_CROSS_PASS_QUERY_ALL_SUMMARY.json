@@ -1,0 +1,278 @@
+{
+  "bank_bytes": 221184,
+  "base_sha256": "614b6c6be37ba7b4fb15dc4771de524895177da3ec74b155bc4d650ed8c7c6ef",
+  "blocker": "",
+  "check_counts": {
+    "failed": 0,
+    "passed": 48,
+    "total": 48
+  },
+  "checks": {
+    "all_finite_values": true,
+    "all_live_exports_bit_exact": true,
+    "all_live_exports_digest": true,
+    "bank_identity": true,
+    "base_live_sha256": true,
+    "block10_bit_exact": true,
+    "block11_bit_exact": true,
+    "block12_bit_exact": true,
+    "block13_bit_exact": true,
+    "block14_bit_exact": true,
+    "block15_bit_exact": true,
+    "block16_bit_exact": true,
+    "block17_bit_exact": true,
+    "block6_bit_exact": true,
+    "block7_bit_exact": true,
+    "block8_bit_exact": true,
+    "block9_bit_exact": true,
+    "combined_output_bit_exact": true,
+    "combined_output_digest": true,
+    "committed_summary_authentic": true,
+    "committed_summary_digest": true,
+    "constants_live_sha256": true,
+    "contract_summary_path": true,
+    "converter_live_sha256": true,
+    "converter_needles": true,
+    "dependency_pins": true,
+    "embedded_bank_blobs": true,
+    "emitted_names_shapes_live": true,
+    "filter_names_live": true,
+    "format_and_quant_live": true,
+    "frozen_checker_sha256": true,
+    "frozen_contract": true,
+    "frozen_header_provenance": true,
+    "lazy_live_sha256": true,
+    "loop_config_live": true,
+    "no_network": true,
+    "no_probe_read": true,
+    "per_block_numpy_digests": true,
+    "per_block_torch_digests": true,
+    "query_kinds_live": true,
+    "run_completed": true,
+    "scope_flags": true,
+    "sentinel_write": true,
+    "shape_validator_rejects_mismatch_live": true,
+    "stack_cross_reference_bit_exact": true,
+    "summary_expectations": true,
+    "summary_shape": true,
+    "tensor_mapping_live_sha256": true
+  },
+  "combined_output_sha256": "583b63f469b4174ffc14e7daaef0c6bc21e29b7e2e36d5847a6878b411cbfe47",
+  "constants_sha256": "f31289cf677a5125cc37cd58d87228199d5f0a124f583deb95a93fcfd79e086b",
+  "converter_sha256": "aace332cd7a8b13fe5ba69abeb59d06fef4f8166aad4232a7f2ef7ae14bdf3d7",
+  "cycle_audit_required": "NO SPEED CLAIM; CycleAudit claim<=ci_low repeats>=20 loops=3 remains mandatory for any future number.",
+  "description": "M58 embeds two bounded real HF cross-pass query banks (all 24 rows each, 221184 bytes per bank) fetched out of band. The offline checker builds a minimal converter instance with the real 3-pass loop config, derives filtered names with filter_tensors, consumes both modify_tensors generators in q-then-kv order, checks _query_kinds, format_tensor_name and tensor_force_quant, and compares all 12 emitted LOOP_MSG_QUERY tensors (blocks 6..17) with independent numpy.stack and torch.stack references. This closes M54's explicit residual: M54 verified only the i=0 block 6 export against real bytes and checked blocks 7..17 for names/shapes/dtype only. Scope is the 12-export bit-exactness on real bytes: no full checkpoint conversion, no tensor or logits parity, no engine run, no graph execution, no timing and no speed claim.",
+  "differing_bytes": {
+    "all_live_vs_numpy": 0,
+    "all_live_vs_torch": 0,
+    "numpy_vs_torch": 0
+  },
+  "emitted_tensor_count": 12,
+  "finite_values": 110592,
+  "frozen_on": "2026-11-29",
+  "full_checkpoint": false,
+  "info": [
+    "bootstrap lineage: the pinned canonical summary is first generated with --bootstrap into an output path and copied into place; default runs require it",
+    "live converter: filter_tensors gives model.middle_cycle_cross_pass_queries and model.middle_cycle_cross_pass_kv_queries; both are keys of the real _query_kinds with values q and kv; format_tensor_name(LOOP_MSG_QUERY, 6, .weight) gives blk.6.loop_msg_query.weight; tensor_force_quant returns F32 with integer value 0",
+    "topology: loop core 6..18 gives 12 layers, num_passes=3, gate_rank=64, is_varloop=False; both generators consumed in order q then kv emitted blk.6.loop_msg_query.weight through blk.17.loop_msg_query.weight, each [4,2304] F32",
+    "weight honesty: both 24x2304 F32 banks are real checkpoint rows, not padding; no zero padding is used and no full checkpoint is converted",
+    "bit-exact: numpy.stack and torch.stack of q[2i], kv[2i], kv[2i+1], q[2i+1] agree byte-for-byte with all 12 live exports; each block has 36864 bytes with its own frozen sha256, and the concatenated 442368 bytes have sha256 583b63f469b4174ffc14e7daaef0c6bc21e29b7e2e36d5847a6878b411cbfe47; differing bytes live/numpy 0, live/torch 0, numpy/torch 0",
+    "finite: 110592/110592 F32 values finite across all 12 exports",
+    "M54 closure: all 12 core-layer exports are verified against real bytes; M54 verified only block 6 and checked blocks 7..17 for names/shapes/dtype",
+    "evidence: real HF cross-pass query banks from https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/main/model-00001-of-00001.safetensors, header len 148408, data base 148416, sha256 a154b6ce2ead7032e9c0edcdcf020bf819a35f5078a36cce90938abe4d2c5247, 1244 tensors (1245 JSON keys including __metadata__); checker decodes embedded bytes only, no network calls",
+    "banks: q 221184 F32 bytes sha256 4eb20daee3ddc16eda2d22bc3f6230a69d740c63438b389b6f7e3dc1a15e1b3e at 918624; kv 221184 F32 bytes sha256 b47a4cb44926ab091354e42edd3262b8935eb8acaedf303fd2e22cace87b07cc at 697440",
+    "dependency closure: conversion/base.py sha256 614b6c6be37ba7b4fb15dc4771de524895177da3ec74b155bc4d650ed8c7c6ef; gguf-py/gguf/tensor_mapping.py sha256 c653a1993368f9967ef3788949f9e71c88b123938889d1180d13ac76b38aa463; gguf-py/gguf/constants.py sha256 f31289cf677a5125cc37cd58d87228199d5f0a124f583deb95a93fcfd79e086b; gguf-py/gguf/lazy.py sha256 dbcf8b7376284ab2d920103657cc52c1c62e93fec3856a08a1ae638394e6a7c1",
+    "full section-3 item (b) remains NO_GO_BLOCKED without a full checkpoint and an independent ModelOpt reference",
+    "NO SPEED CLAIM; CycleAudit claim<=ci_low repeats>=20 loops=3 remains mandatory for any future number."
+  ],
+  "item_b": "NO_GO_BLOCKED",
+  "kv_slice_sha256": "b47a4cb44926ab091354e42edd3262b8935eb8acaedf303fd2e22cace87b07cc",
+  "lazy_sha256": "dbcf8b7376284ab2d920103657cc52c1c62e93fec3856a08a1ae638394e6a7c1",
+  "no_engine_run": true,
+  "no_graph_execution": true,
+  "no_timing": true,
+  "no_weights": false,
+  "note": "all 12 LOOP_MSG_QUERY exports compared against real F32 checkpoint bytes; extends M54 which verified only block 6; no full checkpoint, no engine run, no timing",
+  "per_block_differing_bytes": [
+    {
+      "live_vs_numpy": 0,
+      "live_vs_torch": 0,
+      "numpy_vs_torch": 0
+    },
+    {
+      "live_vs_numpy": 0,
+      "live_vs_torch": 0,
+      "numpy_vs_torch": 0
+    },
+    {
+      "live_vs_numpy": 0,
+      "live_vs_torch": 0,
+      "numpy_vs_torch": 0
+    },
+    {
+      "live_vs_numpy": 0,
+      "live_vs_torch": 0,
+      "numpy_vs_torch": 0
+    },
+    {
+      "live_vs_numpy": 0,
+      "live_vs_torch": 0,
+      "numpy_vs_torch": 0
+    },
+    {
+      "live_vs_numpy": 0,
+      "live_vs_torch": 0,
+      "numpy_vs_torch": 0
+    },
+    {
+      "live_vs_numpy": 0,
+      "live_vs_torch": 0,
+      "numpy_vs_torch": 0
+    },
+    {
+      "live_vs_numpy": 0,
+      "live_vs_torch": 0,
+      "numpy_vs_torch": 0
+    },
+    {
+      "live_vs_numpy": 0,
+      "live_vs_torch": 0,
+      "numpy_vs_torch": 0
+    },
+    {
+      "live_vs_numpy": 0,
+      "live_vs_torch": 0,
+      "numpy_vs_torch": 0
+    },
+    {
+      "live_vs_numpy": 0,
+      "live_vs_torch": 0,
+      "numpy_vs_torch": 0
+    },
+    {
+      "live_vs_numpy": 0,
+      "live_vs_torch": 0,
+      "numpy_vs_torch": 0
+    }
+  ],
+  "per_block_digests": [
+    {
+      "block": 6,
+      "finite_values": 9216,
+      "frozen_sha256": "8661d1d5ea806751da2bbc1f94bca8b4c02b9f0dae08f208691e2e0d9cce1fda",
+      "live_sha256": "8661d1d5ea806751da2bbc1f94bca8b4c02b9f0dae08f208691e2e0d9cce1fda",
+      "numpy_sha256": "8661d1d5ea806751da2bbc1f94bca8b4c02b9f0dae08f208691e2e0d9cce1fda",
+      "torch_sha256": "8661d1d5ea806751da2bbc1f94bca8b4c02b9f0dae08f208691e2e0d9cce1fda"
+    },
+    {
+      "block": 7,
+      "finite_values": 9216,
+      "frozen_sha256": "db6f9196148d82cfb90367accb689b7da284b593bd3650126ddbfc662f113381",
+      "live_sha256": "db6f9196148d82cfb90367accb689b7da284b593bd3650126ddbfc662f113381",
+      "numpy_sha256": "db6f9196148d82cfb90367accb689b7da284b593bd3650126ddbfc662f113381",
+      "torch_sha256": "db6f9196148d82cfb90367accb689b7da284b593bd3650126ddbfc662f113381"
+    },
+    {
+      "block": 8,
+      "finite_values": 9216,
+      "frozen_sha256": "da1cc7a952fc274663d76da5f7b1e657e5a7b830acdcad74c7db465a165e7c28",
+      "live_sha256": "da1cc7a952fc274663d76da5f7b1e657e5a7b830acdcad74c7db465a165e7c28",
+      "numpy_sha256": "da1cc7a952fc274663d76da5f7b1e657e5a7b830acdcad74c7db465a165e7c28",
+      "torch_sha256": "da1cc7a952fc274663d76da5f7b1e657e5a7b830acdcad74c7db465a165e7c28"
+    },
+    {
+      "block": 9,
+      "finite_values": 9216,
+      "frozen_sha256": "47274342b688626fdd933514c7484c8d67083cd2591596e37d23bb7a522d306c",
+      "live_sha256": "47274342b688626fdd933514c7484c8d67083cd2591596e37d23bb7a522d306c",
+      "numpy_sha256": "47274342b688626fdd933514c7484c8d67083cd2591596e37d23bb7a522d306c",
+      "torch_sha256": "47274342b688626fdd933514c7484c8d67083cd2591596e37d23bb7a522d306c"
+    },
+    {
+      "block": 10,
+      "finite_values": 9216,
+      "frozen_sha256": "82e22019e5e7de66601a5f4b027e5bec09299c4f62a0df9216541f491cc46fe1",
+      "live_sha256": "82e22019e5e7de66601a5f4b027e5bec09299c4f62a0df9216541f491cc46fe1",
+      "numpy_sha256": "82e22019e5e7de66601a5f4b027e5bec09299c4f62a0df9216541f491cc46fe1",
+      "torch_sha256": "82e22019e5e7de66601a5f4b027e5bec09299c4f62a0df9216541f491cc46fe1"
+    },
+    {
+      "block": 11,
+      "finite_values": 9216,
+      "frozen_sha256": "cfd0c639805644755ad7ab03c7aa9500f9a66d14a46b92c95c20fc5ba6d671cc",
+      "live_sha256": "cfd0c639805644755ad7ab03c7aa9500f9a66d14a46b92c95c20fc5ba6d671cc",
+      "numpy_sha256": "cfd0c639805644755ad7ab03c7aa9500f9a66d14a46b92c95c20fc5ba6d671cc",
+      "torch_sha256": "cfd0c639805644755ad7ab03c7aa9500f9a66d14a46b92c95c20fc5ba6d671cc"
+    },
+    {
+      "block": 12,
+      "finite_values": 9216,
+      "frozen_sha256": "d2a4f1e0a2147486e0e75eed297a1eb5bcec4f941a8cffccb0180f4b4391211e",
+      "live_sha256": "d2a4f1e0a2147486e0e75eed297a1eb5bcec4f941a8cffccb0180f4b4391211e",
+      "numpy_sha256": "d2a4f1e0a2147486e0e75eed297a1eb5bcec4f941a8cffccb0180f4b4391211e",
+      "torch_sha256": "d2a4f1e0a2147486e0e75eed297a1eb5bcec4f941a8cffccb0180f4b4391211e"
+    },
+    {
+      "block": 13,
+      "finite_values": 9216,
+      "frozen_sha256": "c21579b835ff6f44d7abce1dd1d39222fb43fa45088efca524b571e44658291e",
+      "live_sha256": "c21579b835ff6f44d7abce1dd1d39222fb43fa45088efca524b571e44658291e",
+      "numpy_sha256": "c21579b835ff6f44d7abce1dd1d39222fb43fa45088efca524b571e44658291e",
+      "torch_sha256": "c21579b835ff6f44d7abce1dd1d39222fb43fa45088efca524b571e44658291e"
+    },
+    {
+      "block": 14,
+      "finite_values": 9216,
+      "frozen_sha256": "2741929dd8a77131ecf0853f5305da87250130a74260d75caa1ed7d7ca433b64",
+      "live_sha256": "2741929dd8a77131ecf0853f5305da87250130a74260d75caa1ed7d7ca433b64",
+      "numpy_sha256": "2741929dd8a77131ecf0853f5305da87250130a74260d75caa1ed7d7ca433b64",
+      "torch_sha256": "2741929dd8a77131ecf0853f5305da87250130a74260d75caa1ed7d7ca433b64"
+    },
+    {
+      "block": 15,
+      "finite_values": 9216,
+      "frozen_sha256": "a7b5b35c9404bf94e22f4329885e50c1380d68ebb6a6a926bfae61b64ba89463",
+      "live_sha256": "a7b5b35c9404bf94e22f4329885e50c1380d68ebb6a6a926bfae61b64ba89463",
+      "numpy_sha256": "a7b5b35c9404bf94e22f4329885e50c1380d68ebb6a6a926bfae61b64ba89463",
+      "torch_sha256": "a7b5b35c9404bf94e22f4329885e50c1380d68ebb6a6a926bfae61b64ba89463"
+    },
+    {
+      "block": 16,
+      "finite_values": 9216,
+      "frozen_sha256": "71724fdf52427cb58d15c1c474e16e12e99190c710a9c3e3dbd1316112a275b5",
+      "live_sha256": "71724fdf52427cb58d15c1c474e16e12e99190c710a9c3e3dbd1316112a275b5",
+      "numpy_sha256": "71724fdf52427cb58d15c1c474e16e12e99190c710a9c3e3dbd1316112a275b5",
+      "torch_sha256": "71724fdf52427cb58d15c1c474e16e12e99190c710a9c3e3dbd1316112a275b5"
+    },
+    {
+      "block": 17,
+      "finite_values": 9216,
+      "frozen_sha256": "a96e3151364d026ea524e5ccc7c8710b34ccde428628576d41b44cf95cbd4cb2",
+      "live_sha256": "a96e3151364d026ea524e5ccc7c8710b34ccde428628576d41b44cf95cbd4cb2",
+      "numpy_sha256": "a96e3151364d026ea524e5ccc7c8710b34ccde428628576d41b44cf95cbd4cb2",
+      "torch_sha256": "a96e3151364d026ea524e5ccc7c8710b34ccde428628576d41b44cf95cbd4cb2"
+    }
+  ],
+  "q_slice_sha256": "4eb20daee3ddc16eda2d22bc3f6230a69d740c63438b389b6f7e3dc1a15e1b3e",
+  "real_rows": "0:24",
+  "real_weight_slice": true,
+  "scope": "real-weight cross-pass message query export bit-exactness on all 12 core layers (blocks 6..17) of q and kv from the 3-pass loop; no full checkpoint, no engine run, no timing",
+  "speed_claim": null,
+  "summary_path": "tools/audit/M58_CROSS_PASS_QUERY_ALL_SUMMARY.json",
+  "tensor_mapping_sha256": "c653a1993368f9967ef3788949f9e71c88b123938889d1180d13ac76b38aa463",
+  "verdict": "PASS",
+  "verified_blocks": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+  ]
+}
