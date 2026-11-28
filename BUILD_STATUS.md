@@ -1121,3 +1121,85 @@ RESULTS.md for the honest numeric models.
   timing. NO SPEED CLAIM; CycleAudit `claim<=ci_low`, `repeats>=20`, `loops=3`
   remains mandatory for any future number. Section-3 item (b) stays
   NO_GO_BLOCKED without a full checkpoint and an independent ModelOpt reference.
+
+## M52 - real-weight expert w2 dequant bit-exact gate (2026-11-28, branch main)
+
+- Closes the next bounded, weight-bearing slice of section-3 item (b) of
+  `loopkit/docs/INKLING_INTEGRATION.md` after M49 (NVFP4 w13), M50 (rank-64
+  controller BF16-to-F32) and M51 (MXFP8 w13): the expert `w2` down-projection
+  dequant for BOTH native precisions, checked against real HF checkpoint bytes.
+  Full section-3 item (b) conversion parity remains NO_GO_BLOCKED.
+- Five new ASCII-only, tab-free files under `tools/audit/` with sha256: contract
+  `EXPERT_W2_DEQUANT.json` 01948602b837d341be8c7b98b05831a6f8e229a9ea6aed020eb314db21ca5928,
+  checker `check_expert_w2_dequant.py` 7550d88db113496fd5a7e80a6d2a8a659598df9520a561d3fc407f817e199cef,
+  tests `test_expert_w2_dequant.py` 203ca47ee88b4db9b022dd2ccfb4a022db1540757e227e57abb34b111e800019,
+  scope doc `EXPERT_W2_DEQUANT.md` b676f7732789a4ce0de8841c80c99d3a5bdbf7d93dc7a186e5b8d72c0a7bebfc,
+  generated `M52_EXPERT_W2_DEQUANT_SUMMARY.json` 468c48c3794839016760635e2123897cb2d5dcd8982db32cec2aa2f51e97df26.
+- Honest pre-pin correction: the first probe used raw safetensors `data_offsets`
+  as absolute file offsets, so it captured bytes 148416 too early (the tail of
+  `w13`), not real `w2` weights. This was detected before any pins were frozen;
+  all six slices were re-fetched at `data_offset + data_base(148416)`, and the
+  corrected bytes were re-verified byte-for-byte. No first-probe bytes or
+  digests survive in any artifact. Disclosed in the contract provenance note,
+  the checker summary `info`, and the scope doc.
+- Header provenance: bounded out-of-band read of
+  `thinkingmachines/Inkling-2-Mini/model-00001-of-00001.safetensors` bytes
+  0-148415 (148416 B, sha256
+  a154b6ce2ead7032e9c0edcdcf020bf819a35f5078a36cce90938abe4d2c5247,
+  header_len 148408, data base 148416, 1245 tensors). The offline checker makes
+  no network call and opens no probe/cache path.
+- NVFP4 slice: layer 0, expert 0, rows 0:8:1. `w2_weight` U8 [128,2304,576]
+  packed 4608 B at data_offset 9546048672 (absolute 9546197088), sha256
+  f97516aba06e7d9528e25395b3eade0ea451106d4dae0920ba45a20c37f49a9d;
+  `w2_weight_scale` F8_E4M3 [128,2304,72] 576 B at data_offset 3897894048
+  (absolute 3898042464), sha256
+  a41c95429167a9b2c061ce9c0c3c70021bed585a8ff152d28a6b8dd38c4bc588; amax
+  0.2416560798883438 sha256
+  5982aa60db55b4d189a62ddc3fd6e64abff8744084a53d092ccc1e2c194270b9 and
+  denominator 2688.0 sha256
+  0e01e67b0bf055fde977279fdce52ba668a272747f16a688b8603eac9a049daa.
+- MXFP8 slice: layer 20, expert 0, rows 0:8:1. `w2_weight` F8_E4M3
+  [128,2304,1152] 9216 B at data_offset 5363016864 (absolute 5363165280),
+  sha256 561ceb522547fce4f353fe37c37090138398db9c4ebbb8ee2fe54b19efc6c5d3;
+  `w2_weight_scale` U8 [128,2304,36] 288 B at data_offset 15852446880
+  (absolute 15852595296), sha256
+  a13a526447a37504effc53ee15f397354607663bec2bb9f6cf0d0655f21dcf38; scale
+  bytes 114..116, no byte 255.
+- Bit-exact evidence: the real `conversion/inkling2.py::_dequant_expert_chunk`
+  (sha256 aace332cd7a8b13fe5ba69abeb59d06fef4f8166aad4232a7f2ef7ae14bdf3d7)
+  and independent pure-numpy decoders (literal E2M1/E4M3 tables and UE8M0
+  2^(b-127), no converter table import) both produce float32 shape (8,1152)
+  with 9216 finite values: NVFP4 sha256
+  ffaf1d546f8e744ba1e1a5500f6493663e2f00d7eac9ee80b44b275375b0933c and MXFP8
+  sha256 a12c71758672be3d01834e8993fed715aa10887d979630d5d4f06ab65c18da32,
+  0/36864 differing bytes each. Dependency closure pins: `conversion/base.py`
+  614b6c6be37ba7b4fb15dc4771de524895177da3ec74b155bc4d650ed8c7c6ef and
+  `gguf-py/gguf/lazy.py` dbcf8b7376284ab2d920103657cc52c1c62e93fec3856a08a1ae638394e6a7c1.
+- Fail-closed design: NO_GO sentinel before checks, atomic `os.replace` final
+  write, exact contract/summary key sets, checker self-hash and committed-summary
+  digest pins, live source pins and anchored needles for both dequant branches,
+  static no-network and no-probe-read self-checks, canonical summary mandatory
+  by default with default-off `--bootstrap`. Independent Hy4 Flash adversarial
+  review: 0 CRITICAL/HIGH, 1 MEDIUM and 5 LOW; fixes applied: the summary
+  `info` lines now report a parity failure instead of claiming bit-exactness on
+  a NO_GO run, and the scope doc states that `--out` runs write the sentinel and
+  verdict only to the requested path (exit status authoritative). Negative
+  controls stay in isolated temp trees.
+- Local tests: checker exit 0, verdict PASS, 32/32 checks, differing_bytes 0,
+  byte-identical on rerun; targeted suite 55 passed; full
+  `PYTHONPATH=../loopkit/src:gguf-py python3 -m pytest -q tools/audit` 931 passed
+  plus 3 subtests; loopkit fast suite 40 passed, 1 deselected; M39 wiring chain
+  PASS 94/94 and M43 runtime chain PASS 52/52 after this section and the
+  DECISIONS row were appended; `git diff --check` clean; all five new files have
+  0 non-ASCII bytes and 0 literal tabs. An earlier full-suite run showed mass
+  failures from /tmp write quota; after stale pytest temp state was cleared the
+  same suite passed 931/931, so those failures were environmental, not gate
+  failures. No `src/`, `common/`, `ggml/`, CMake, conversion, gguf-py, loopkit
+  doc, engine rebuild, network-by-checker, Kaggle kernel, issue or PR.
+- Scope: dequant bit-exactness on 8 rows x 1152 values from expert 0 of layer 0
+  (NVFP4) and expert 0 of layer 20 (MXFP8) of a real checkpoint, completing w2
+  coverage beside M49/M51's w13. NOT full checkpoint conversion parity, NOT
+  tensor or logits parity, NOT an engine run, NOT graph execution and NOT
+  timing. NO SPEED CLAIM; CycleAudit `claim<=ci_low`, `repeats>=20`, `loops=3`
+  remains mandatory for any future number. Section-3 item (b) stays
+  NO_GO_BLOCKED without a full checkpoint and an independent ModelOpt reference.
