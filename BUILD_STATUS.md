@@ -1058,3 +1058,66 @@ RESULTS.md for the honest numeric models.
   `repeats>=20`, `loops=3` remains mandatory for any future number. Section-3
   item (b) stays NO_GO_BLOCKED without a full checkpoint and an independent
   ModelOpt reference.
+
+## M51 - real-weight MXFP8 expert dequant bit-exact gate (2026-11-28, branch main)
+
+- Closes the MXFP8 (E4M3 weight / UE8M0 scale) branch of section-3 item (b) on
+  one bounded real slice after the NVFP4 M49 gate: expert 0, rows 0:8:1, layer
+  20 `w13_weight`. Full item (b) remains NO_GO_BLOCKED.
+- Five new ASCII-only, tab-free files under `tools/audit/`: contract
+  `MXFP8_EXPERT_DEQUANT.json` sha256
+  9540aecbe9ab707763dec1da049c921c36a6022078ee8016497f6d910faa9fb4, checker
+  `check_mxfp8_expert_dequant.py` sha256
+  e9f3e88a9217c94de6bba68e396b4e5f8daf251d8b6170ebfbd11e045abe39b2, tests
+  `test_mxfp8_expert_dequant.py` sha256
+  b5cca18f78e863e75f0f1823dbe7e759a8e2bb3d474b697db7bb0081ee7eb61d, scope doc
+  `MXFP8_EXPERT_DEQUANT.md` sha256
+  a641de55582c1b53184766c5d76a1e7762caaea8dc5cbffc303ea353b99d9d17, generated
+  `M51_MXFP8_EXPERT_DEQUANT_SUMMARY.json` sha256
+  77101ba7003898ed14c774e4407bcc775403fd2118454cb9f359d86bea01508d.
+- Real head facts: header sha256
+  a154b6ce2ead7032e9c0edcdcf020bf819a35f5078a36cce90938abe4d2c5247, header
+  len 148408, data base 148416, 1245 tensors. Weight slice at 4683688032,
+  18432 bytes, sha256
+  65413940346f32905ea877020d4c76ee3c02665fd69a5aa4cca67676f3602cbf; scale
+  slice at 15831361632, 576 bytes, sha256
+  337a846a2ad22f30dd03de75b491b2e99caeed3d8819d6af797fcd7dbc3b1dba. Scale
+  bytes min 113, max 115, no byte 255.
+- Live dependency pins verified before pinning: `conversion/inkling2.py`
+  aace332cd7a8b13fe5ba69abeb59d06fef4f8166aad4232a7f2ef7ae14bdf3d7,
+  `conversion/base.py`
+  614b6c6be37ba7b4fb15dc4771de524895177da3ec74b155bc4d650ed8c7c6ef,
+  `gguf-py/gguf/lazy.py`
+  dbcf8b7376284ab2d920103657cc52c1c62e93fec3856a08a1ae638394e6a7c1.
+- Bit-exact evidence: the real converter `_dequant_expert_chunk` with amax=None
+  and denominator=None and an independent pure-numpy E4M3/UE8M0 decoder (32-element
+  block, no converter table import) both produce shape (8, 2304) float32, 18432
+  finite values, sha256
+  5196b3fdfc4852d6e218a8ab6f3fdb1809a001bf8533a6db1ec4091d1dbddcd4, with
+  0/73728 differing bytes.
+- Fail-closed design: NO_GO sentinel before checks, atomic `os.replace` final
+  write, exact contract/summary key sets, self-hash and committed-summary digest
+  pins, live source pins and converter needles, static no-network and
+  no-probe-read self-checks. The canonical summary is mandatory by default;
+  `--bootstrap` into `--out` generated it first and the output was copied into
+  place. Negative controls stay in isolated temp trees; the single real-tree
+  test restores summary bytes. The checker reads only embedded base64; it makes
+  no network calls and reads no cached checkpoint. A documented caveat: if all
+  write primitives in the audit directory fail, a stale PASS summary may remain
+  readable on disk while the checker exits nonzero with an in-memory NO_GO, so
+  only the exit status is authoritative in that case.
+- Local tests: new suite 52 passed; full `tools/audit` suite 876 passed plus 3
+  subtests. Default checker exit 0, verdict PASS, blocker empty, 28/28 checks,
+  differing_bytes 0; two consecutive runs byte-identical; `git diff --check`
+  clean; all five files 0 non-ASCII bytes and 0 tabs.
+- Commands from the fork root: `PYTHONPATH=../loopkit/src:gguf-py python3
+  tools/audit/check_mxfp8_expert_dequant.py --root .`; `PYTHONPATH=../loopkit/src:gguf-py
+  python3 -m pytest -q tools/audit/test_mxfp8_expert_dequant.py`;
+  `PYTHONPATH=../loopkit/src:gguf-py python3 -m pytest -q tools/audit`;
+  `git diff --check`.
+- Scope: MXFP8 dequant bit-exactness on 8 rows x 2304 values from expert 0 of
+  layer 20 of a real checkpoint. NOT full checkpoint conversion parity, NOT
+  tensor or logits parity, NOT an engine run, NOT graph execution and NOT
+  timing. NO SPEED CLAIM; CycleAudit `claim<=ci_low`, `repeats>=20`, `loops=3`
+  remains mandatory for any future number. Section-3 item (b) stays
+  NO_GO_BLOCKED without a full checkpoint and an independent ModelOpt reference.
