@@ -1806,3 +1806,84 @@ RESULTS.md for the honest numeric models.
   CLAIM; CycleAudit `claim<=ci_low`, `repeats>=20`, `loops=3` remains
   mandatory for any future number. Section-3 item (b) stays NO_GO_BLOCKED
   without a full checkpoint and an independent ModelOpt reference.
+
+## M59 - MoE routing and 3-pass loop config gate (2026-11-29, branch main)
+
+- Closes the parameter-freezing premise for union-resident MoE routing and the
+  3-pass looped graph after M49-M58 verified bounded real-weight conversion
+  slices. Full section-3 item (b) stays NO_GO_BLOCKED; no weights, no engine
+  run, no graph execution and no Kaggle kernel.
+- Five new ASCII-only, tab-free, CRLF-free files under `tools/audit/` with sha256:
+  contract `MOE_ROUTING_CONFIG.json`
+  f10f7d46aeef7a29ab0a79b516df84146f847152972c4b6e68c164a63bc85e14, checker
+  `check_moe_routing_config.py`
+  f5af14582990a69e5600f0f5cc8e964180a9b6cdfe2ef6460125ee3a14eed816, tests
+  `test_moe_routing_config.py`
+  0a4d8de17fa96228b6c6c055cd1a091a84264ea5f6740ee3b7bb92d54fdc8372, scope doc
+  `MOE_ROUTING_CONFIG.md`
+  c0030e88f477c188faeecc8bb5e6db72e2f6af815feea6ecff9a9a9600840b08, generated
+  `M59_MOE_ROUTING_CONFIG_SUMMARY.json`
+  895b70852cebe520ad98472daf705e2e7c8e65ba6a8320c0919ec892ba4ba00e.
+- Evidence: the exact 2722-byte HF `config.json` (sha256
+  a7a349601f0984c4abf999c480ef775d8567d21f5f84b4e8a3e035b44f288dc2) is embedded
+  verbatim and byte-identical to the inline_verification.content field of
+  `OUTLIER_PREMISE.json`. Its `text_config` yields `n_routed_experts = 128`,
+  `num_experts_per_tok = 8`, `mlp_gate_softcap = 4.0`, `mlp_up_softcap = 25.0`,
+  `route_scale = 8.0`, `intermediate_size = 1152`,
+  `n_layers_per_attn_res_block = 6` and loop `core_start 6, core_end 18,
+  num_passes 3, gate_rank 64, is_varloop false`. The local fork toml (sha256
+  8be0e650f90cb490af15057768fbe1d7cc9538f23f36edeb11ccd7c31d3a89eb) matches by
+  digest and anchored needles. `outlier_dim = 2027` is labeled
+  UNVERIFIED_LOCAL_HYPOTHESIS and is not used by the gate.
+- Live converter: the real `Inkling2LoopModel.set_gguf_parameters()` chain through
+  `Inkling2Model`, `TextModel` and `ModelBase` runs on a minimal `object.__new__`
+  instance with no monkeypatch and a recording GGUF writer stub. All 37 calls are
+  captured; 36 are gated by exact order and type-disciplined value, and
+  `add_file_type` is recorded as a harness placeholder (`ftype = MOSTLY_BF16`)
+  with empty `rope_parameters` explicitly disclosed. The routing subset (expert
+  counts, softcaps, scale, attn-res block size and five loop writes) is gated from
+  observed calls and cross-checked against the embedded config. Dependency sha
+  pins: converter aace332cd7a8b13fe5ba69abeb59d06fef4f8166aad4232a7f2ef7ae14bdf3d7,
+  base 614b6c6be37ba7b4fb15dc4771de524895177da3ec74b155bc4d650ed8c7c6ef,
+  gguf_writer 695dc73b302ee7b5bd98038cd07c842f5873c90e7b54c66b986166b6a353c1e0,
+  constants f31289cf677a5125cc37cd58d87228199d5f0a124f583deb95a93fcfd79e086b,
+  OUTLIER_PREMISE.json
+  f2dd8abb5592920602e6a8c15cfdb0dbcef94e3506285a9abc8a84af810c3935.
+- Fail-closed design: NO_GO sentinel before checks, atomic `os.replace` final
+  write, exact contract and summary top-level key sets, checker self-hash pinned
+  in the contract, committed-summary digest pin, live source pins and eleven
+  anchored needles, static no-network and no-probe-read checks plus an AST
+  file-read allowlist, canonical summary mandatory by default with default-off
+  `--bootstrap`. `committed_summary_digest` is measured against the canonical
+  variant on every non-bootstrap run, including `--out`; bootstrap `--out` runs
+  are explicitly labeled uncommitted and their exit 0 is generation-only.
+- Two Hy4 Flash subagents (implementation and independent adversarial review).
+  The review found 1 MEDIUM (an unmeasured `committed_summary_digest` on `--out`
+  runs) and 3 LOW (full-sequence type discipline, inaccurate stub wording, and a
+  broader-than-code NO_GO INFO claim). All were fixed: the gate was reworked to
+  the full 37-call chain with `same_value` on every gated call, harness
+  placeholders were disclosed in the doc and every summary, the digest check was
+  moved to the canonical variant for all non-bootstrap runs, the NO_GO INFO
+  wording was narrowed, and pins were re-frozen twice. One stale test key mapping
+  was fixed after the rework. Inherited caveats (all-writes-fail stale PASS,
+  bootstrap generation-only exit) remain disclosed.
+- Local validation: canonical checker exit 0, verdict PASS, 29/29 checks, 37
+  captured calls, byte-identical on rerun; targeted suite 52 passed plus 10
+  subtests; full `PYTHONPATH=../loopkit/src:gguf-py python3 -m pytest -q
+  tools/audit` 1304 passed plus 92 subtests; loopkit fast suite 40 passed, 1
+  deselected; M39 evidence chain PASS 94/94 and M43 runtime chain PASS 52/52;
+  `git diff --check` clean; all five new files have 0 non-ASCII bytes, 0 literal
+  tabs and 0 CRLF. No `src/`, `common/`, `ggml/`, CMake, conversion, gguf-py or
+  loopkit file was edited, no engine rebuild, no network call by the checker, no
+  issue or PR.
+- Commands from the fork root: `PYTHONPATH=.:gguf-py python3
+  tools/audit/check_moe_routing_config.py --root .`; `PYTHONPATH=.:gguf-py python3
+  -m pytest -q tools/audit/test_moe_routing_config.py`;
+  `PYTHONPATH=../loopkit/src:gguf-py python3 -m pytest -q tools/audit`;
+  `git diff --check`.
+- Scope: config and converter-metadata parameter freezing only. NOT
+  full-checkpoint conversion parity, NOT tensor or logits parity, NOT an engine
+  run, NOT graph execution and NOT timing. NO SPEED CLAIM; CycleAudit
+  `claim<=ci_low`, `repeats>=20`, `loops=3` remains mandatory for any future
+  number. Section-3 item (b) stays NO_GO_BLOCKED without a full checkpoint and
+  an independent ModelOpt reference.
