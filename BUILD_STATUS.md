@@ -892,3 +892,76 @@ RESULTS.md for the honest numeric models.
 - Verification commands from the fork root: `PYTHONPATH=../loopkit/src:gguf-py python3 -m pytest -q tools/audit` -> 727 passed; `PYTHONPATH=src python3 -m pytest -q tests -m 'not kaggle'` from the loopkit root -> 40 passed, 1 deselected; the six regenerated checkers -> PASS with counts 23/23, 28/28, 27/27, 23/23, 94/94 and 52/52; both chains re-run after this section and the DECISIONS row were appended and still PASS; `git diff --check` clean in both repos; added lines ASCII-only with tabs only as DECISIONS.tsv field separators; no src/, CMake, gguf-py or engine files changed; no commit, push, issue or PR.
 - Post-review fail-open fix (2026-11-28): independent adversarial review found that `check_m44_evidence_pins` and `check_m47_evidence_pins` byte-pinned only the summary files, so tampering the live M44/M47 contract could leave the gate PASS; both checks now hash the live `tools/audit/UPSTREAM_CLI_COMPAT.json` (sha256 5fb7e01e63c526844231daa6905ea7e78c9f5f37d85fbc595a0286bbae6b2ae6, pinned to the checker constant because the M44 summary carries no `contract_sha256` field) and `tools/audit/TOKENIZER_CHAT_TEMPLATE.json` (sha256 998c58d244e66d5b2dd8b09fcd33ebee9e187b38ea95adf66779463186b2d9e7, also required to equal the M47 summary's `contract_sha256`), with new isolated-tree negative controls that tamper each contract and require CLI exit 1 with a seeded PASS summary overwritten to NO_GO. Cascaded shas: closure checker 838d0c34eba0de7e0269d1bf905e4b02b3f07caa27f709073788c36a855c2c4d, closure contract 57cff9649902f9385edaf83efe19a075e4f2652102425e5e1be507bbd6e299e1, M38 summary e9c71e3c375e925204fa95fe2538a329c648489dd25f569453105044697c1f99, EVIDENCE_CHAIN.json 890313d7df78900c1369401752241b2d959c98b6fe3d0906ddcc2b794a1ab68d and checker 9de42b929607ac0369c6049c565cf3df38ddecea5d591389be883e198922bdef, M39 summary c83073b57ab412af541bf622c6fe69e60e015c7a723856b175f23ef3be44d8fe, RUNTIME_EVIDENCE_CHAIN.json 6196de81800bfddd859aed241100138f910e84786cfdf2e74bcda3b885df66fc and checker b6df6594b0a4dee61d4d8d714de37454cc9ae5310e651f2e1b602fd49e06cfbe, M43 summary 444a8876a161122d2c47344ee2866632d652f6937872f5829efe34fa49703339; fresh verification: all six checkers exit 0 PASS (M30 23/23, M33 28/28, M35 27/27, M38 23/23, M39 94/94, M43 52/52), full tools/audit pytest 729 passed, loopkit fast suite 40 passed 1 deselected, both contract-tamper negative controls fail closed, git diff --check clean in both repos; no DECISIONS.tsv row was added.
 - Scope: documentation-contract closure only. No real weights, no engine run, no tokenization golden test, no GPU, no tensor/logits parity and no timing. NO SPEED CLAIM; CycleAudit `claim<=ci_low`, `repeats>=20`, `loops=3` remains mandatory before any future number. Item (b) real-weight conversion parity stays NO_GO_BLOCKED.
+
+## M49 - real-weight NVFP4 expert dequant bit-exact gate (2026-11-28, branch main)
+
+- Closes the first bounded, weight-bearing step of section-3 item (b) of
+  `loopkit/docs/INKLING_INTEGRATION.md`: "whether the converter's FP32 expansion
+  of experts preserves the no-conversion-loss claim bit-for-bit on real weights".
+  All cheap contract gates M29-M48 were closed, but none had touched a real
+  checkpoint byte. Full item (b) conversion parity remains NO_GO_BLOCKED.
+- Five new ASCII-only, tab-free files under `tools/audit/` with sha256:
+  contract `REAL_WEIGHT_DEQUANT.json` 78581e87ae76fe7cf2e8d5b5d395a0605f66d5b2c0778da0b605a78d60441b9a,
+  checker `check_real_weight_dequant.py` 5216c7ad7a453fbfefa8715a3e5d727544b1c6a6f1da97af5875791e7ff77e7d,
+  tests `test_real_weight_dequant.py` 511ad8ecc955492b5a1007fa19ebf768116b612a281e1f21c635d59910e138e4,
+  scope doc `REAL_WEIGHT_DEQUANT.md` 6113b8173d747936c485a242b4e7955ba02d1bf89f11926dee551d866b46deb4,
+  generated summary `M49_REAL_WEIGHT_DEQUANT_SUMMARY.json`
+  8200d5e504ed00fe2652f8ffe2558f065a6c167f39ea779ce4e061444f389abf.
+- Method: out-of-band bounded HTTP range reads of the real HF
+  `thinkingmachines/Inkling-2-Mini` single safetensors (header bytes 0-148415,
+  148416 B, sha256 a154b6ce2ead7032e9c0edcdcf020bf819a35f5078a36cce90938abe4d2c5247,
+  header_len 148408, 1245 tensors, data base 148416). Slice: expert 0 of
+  `model.llm.layers.0.mlp.experts.w13_weight`, logical rows 0:16:2 (8 rows).
+  Packed U8 bytes 9216 B at absolute 9206458464 sha256
+  7974f9e95fd1027cf9277434f2f4d18eb6f2f5998f29a946eb8b073a66e8e041; F8_E4M3
+  scale bytes 2304 B at 3855575136 sha256
+  ff0597548d78a0ef504e32dc19a74a32f68bccce45886cb660f4f62000c6bf9a; amax 4 B
+  at 664512 sha256 84316527041dd399bbe1cfd8be01ad777229f59021ba827e325ce9e373972bc0
+  (float32 0.1211204081773758); denominator 4 B at 665024 sha256
+  0e01e67b0bf055fde977279fdce52ba668a272747f16a688b8603eac9a049daa
+  (float32 2688.0). All four blobs are embedded base64 in the contract; the
+  offline checker makes no network calls and never reads a probe/cache path.
+- The checker calls the REAL `conversion/inkling2.py::_dequant_expert_chunk`
+  (source sha256 aace332cd7a8b13fe5ba69abeb59d06fef4f8166aad4232a7f2ef7ae14bdf3d7)
+  on eager tensors built solely from the embedded real bytes, and compares all
+  18432 resulting float32 bit patterns with an independently written E2M1/E4M3
+  reference (literal tables, no converter/loopkit import). Both produce shape
+  (8, 2304) float32 sha256
+  9547aea0c06faaac021399f73c1f6ce4b556f57fc7615d220beaf00df84b0150, 0 differing
+  bits. The 18432/18432 nibble recovery is recorded as an INTERNAL regression
+  invariant, not independent correctness proof.
+- Fail-closed design: NO_GO sentinel before checks and before any output
+  directory creation; atomic `os.replace` final write; exact top-level contract
+  and summary key sets; checker self-hash and committed-summary digest pinned as
+  literals plus independent test literals; live sha256 pins for the converter,
+  `conversion/base.py` (614b6c6be37ba7b4fb15dc4771de524895177da3ec74b155bc4d650ed8c7c6ef),
+  `gguf-py/gguf/lazy.py` (dbcf8b7376284ab2d920103657cc52c1c62e93fec3856a08a1ae638394e6a7c1)
+  and the sibling witness `loopkit/src/loopkit/nvfp4.py`
+  (80647d634df468e9107b53d7b6701f6e7f01c0a6d0e6922d595420084f77bc33, hashed but
+  never imported); slice identity fields drive the converter call; static
+  no-network and no-probe-read self-checks. If every write primitive fails, the
+  checker emits `stale_summary_cleanup_failed`, exits 1 and tells consumers to
+  trust the exit status rather than an unwritable stale file.
+- Two Hy4 Flash subagents (implementation plus independent adversarial review,
+  then a second re-review): first review found 3 HIGH (vacuous witness pin,
+  stale PASS on failed writes, unauthenticated committed summary), 2 MEDIUM
+  (unpinned dependency closure, decorative slice identity) and 3 LOW, all fixed
+  and re-verified; re-review found no CRITICAL/HIGH and one MEDIUM (all-write
+  primitives failing), fixed by explicit warning and an honest doc caveat.
+  Negative controls in isolated temp trees: tampered blobs/digests, wrong shape
+  and offsets, changed expert/layer/tensor, missing or drifted needles/hashes,
+  tampered/deleted witness and dependencies, tampered committed summary, stale
+  PASS overwrite, sentinel/final/all-write failures and malformed contracts.
+- Local tests: real checker exit 0, verdict PASS, 30/30 checks, blocker empty,
+  speed_claim null, byte-identical on rerun; new suite 46 passed; full
+  `PYTHONPATH=../loopkit/src:gguf-py python3 -m pytest -q tools/audit` 775 passed;
+  loopkit fast suite 40 passed, 1 deselected; M39 and M43 chain gates still PASS
+  after this section and the DECISIONS row were appended; `git diff --check`
+  clean; all five new files 0 non-ASCII bytes and 0 literal tabs. No src/,
+  CMake, engine, loopkit doc, Kaggle kernel, network-by-checker, issue or PR.
+- Scope: dequant-math bit-exactness on 8 rows x 2304 values from one expert of
+  one layer of a real checkpoint. NOT full checkpoint conversion parity, NOT
+  tensor or logits parity, NOT an engine run, NOT graph execution and NOT timing.
+  NO SPEED CLAIM; CycleAudit `claim<=ci_low repeats>=20 loops=3` remains mandatory.
+  Section-3 item (b) remains NO_GO_BLOCKED without a full checkpoint and an
+  independent ModelOpt reference.
