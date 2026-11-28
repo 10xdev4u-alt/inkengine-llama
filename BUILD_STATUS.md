@@ -1297,3 +1297,96 @@ RESULTS.md for the honest numeric models.
   `claim<=ci_low`, `repeats>=20`, `loops=3` remains mandatory for any future
   number. Section-3 item (b) stays NO_GO_BLOCKED without a full checkpoint and
   an independent ModelOpt reference.
+
+## M54 - real-weight cross-pass message query (LOOP_MSG_QUERY) export bit-exact gate (2026-11-29, branch main)
+
+- Closes the next bounded, weight-bearing slice of section-3 item (b) of
+  `loopkit/docs/INKLING_INTEGRATION.md` after M49-M53: the cross-pass message
+  queries that carry state between the 3 loop passes. This is the first real-weight
+  gate aimed directly at the 3-pass looped graph wiring rather than at expert
+  dequant or controller/router export. Full section-3 item (b) stays
+  NO_GO_BLOCKED.
+- Five new ASCII-only, tab-free files under `tools/audit/` with sha256: contract
+  `CROSS_PASS_QUERY.json` 4ac00e5243da7a29660b0e77cbbfa3fe3f19b91f562065db760cb7372966d41b,
+  checker `check_cross_pass_query.py`
+  e35d9bb41c9f5ee502f74f780b784a7ac2b5f35c01f1d6ecfa80ee86670a85d9,
+  tests `test_cross_pass_query.py`
+  dcdf1089b0136aa6e8fb0f788907086964c2c05d9e11171a351de198303b71e9,
+  scope doc `CROSS_PASS_QUERY.md`
+  7d275e67b2b9b49b7ed846023f5413485c99ad2e30b96e1efb5b94c6ecb340aa,
+  generated `M54_CROSS_PASS_QUERY_SUMMARY.json`
+  1be2c2a5615d5f7f0e13a948628b13cf1da5187f07ca9946244fe0c397a8c0e8.
+- Header provenance: bounded out-of-band read of
+  `thinkingmachines/Inkling-2-Mini/model-00001-of-00001.safetensors` bytes
+  0-148415 (148416 B, sha256
+  a154b6ce2ead7032e9c0edcdcf020bf819a35f5078a36cce90938abe4d2c5247,
+  header_len 148408, data base 148416, 1244 tensors and 1245 JSON keys including
+  `__metadata__`). The checker decodes only embedded base64; no network call and
+  no cached checkpoint/probe read.
+- Real F32 [24,2304] cross-pass queries, bounded rows 0:2 slices:
+  `model.llm.middle_cycle_cross_pass_queries` data_offsets [770208, 991392],
+  absolute start 918624, 18432 B, sha256
+  da3070b3c2795d39aaa57ae07f6b306663b3696c3176ce8729c6d334c90f41e8;
+  `model.llm.middle_cycle_cross_pass_kv_queries` data_offsets [549024, 770208],
+  absolute start 697440, 18432 B, sha256
+  64d72809775a32e8daa72a4f8aa2a4ad4d1dcfb2cea07c998ad359f01462213b.
+- Live converter: `filter_tensors` maps both `model.llm.` names to their
+  `model.middle_cycle_cross_pass*` forms; both are `_query_kinds` keys with values
+  `q` and `kv`; real loop config core 6..18, num_passes 3, gate_rank 64,
+  is_varloop False. Both `modify_tensors` generators are consumed in q-then-kv
+  order and emit 12 tensors `blk.6..blk.17.loop_msg_query.weight`, each [4,2304]
+  F32, with `tensor_force_quant` returning F32 (integer 0).
+- Bit-exactness: independent `numpy.stack` and `torch.stack` of `[q0, kv0, kv1,
+  q1]` both give 36864 B, 9216/9216 finite F32 values, sha256
+  8661d1d5ea806751da2bbc1f94bca8b4c02b9f0dae08f208691e2e0d9cce1fda, with
+  0/36864 differing bytes live-vs-numpy, live-vs-torch and numpy-vs-torch.
+- Honest scope of the embedding: only rows 0:2 of q and kv are real. Rows 2:24 in
+  the checker are zero padding required by the converter's whole-tensor shape
+  validator; they are explicitly NOT claimed as real weights. Only the i=0 block
+  6 export is verified against real bytes. Blocks 7-17 are checked for exact
+  emitted names, shapes and dtype only, not for value parity.
+- Dependency pins (live sha256): `conversion/inkling2.py`
+  aace332cd7a8b13fe5ba69abeb59d06fef4f8166aad4232a7f2ef7ae14bdf3d7,
+  `conversion/base.py`
+  614b6c6be37ba7b4fb15dc4771de524895177da3ec74b155bc4d650ed8c7c6ef,
+  `gguf-py/gguf/constants.py`
+  f31289cf677a5125cc37cd58d87228199d5f0a124f583deb95a93fcfd79e086b,
+  `gguf-py/gguf/tensor_mapping.py`
+  c653a1993368f9967ef3788949f9e71c88b123938889d1180d13ac76b38aa463,
+  `gguf-py/gguf/lazy.py`
+  dbcf8b7376284ab2d920103657cc52c1c62e93fec3856a08a1ae638394e6a7c1.
+- Fail-closed design: NO_GO sentinel before checks, atomic `os.replace` final
+  write, exact contract/summary key sets, checker self-hash pinned in the contract
+  plus test literal, committed-summary digest pinned in checker/test, static
+  no-network/no-probe-read checks and AST file-read allowlist, canonical summary
+  mandatory by default with default-off `--bootstrap`. Caveat inherited from M53:
+  a bootstrap run with non-canonical `--out` reports `committed_summary_authentic`
+  and `committed_summary_digest` as PASS even though no committed digest was
+  verified; only the canonical default-run summary is authoritative, and if all
+  write primitives fail a stale PASS may remain readable so exit status is
+  authoritative then.
+- Independent Hy4 Flash adversarial review: 0 CRITICAL/HIGH, 2 MEDIUM and 1 LOW.
+  The 1245-vs-1244 tensor-count MEDIUM and a `tensor_force_quant` doc-argument LOW
+  were fixed before commit with a coordinated hash re-freeze; the second MEDIUM
+  (bootstrap/out over-reporting) is inherited from M53 and recorded above as an
+  honest caveat rather than diverging from the established gate pattern.
+- Local validation: canonical checker exit 0, verdict PASS, blocker empty, 35/35
+  checks, three differing_bytes counts 0/36864, byte-identical on rerun; targeted
+  suite 51 passed plus 4 subtests; full
+  `PYTHONPATH=../loopkit/src:gguf-py python3 -m pytest -q tools/audit` 1029 passed
+  plus 11 subtests; loopkit fast suite 41 passed with `PYTHONPATH=src`; M39
+  evidence chain PASS 94/94 and M43 runtime chain PASS 52/52 after this section;
+  `git diff --check` clean; all five new files 0 non-ASCII bytes and 0 literal
+  tabs. No `src/`, `common/`, `ggml/`, CMake, conversion, gguf-py or loopkit file
+  edit, no engine rebuild, no Kaggle kernel, no issue or PR.
+- Commands from the fork root: `PYTHONPATH=../loopkit/src:gguf-py python3
+  tools/audit/check_cross_pass_query.py --root .`; `PYTHONPATH=../loopkit/src:gguf-py
+  python3 -m pytest -q tools/audit/test_cross_pass_query.py`;
+  `PYTHONPATH=../loopkit/src:gguf-py python3 -m pytest -q tools/audit`;
+  `git diff --check`.
+- Scope: cross-pass query export bit-exactness on rows 0:2 of q and kv from the
+  3-pass loop; NOT full-checkpoint conversion parity, NOT tensor or logits parity,
+  NOT an engine run, NOT graph execution and NOT timing. NO SPEED CLAIM; CycleAudit
+  `claim<=ci_low`, `repeats>=20`, `loops=3` remains mandatory for any future
+  number. Section-3 item (b) stays NO_GO_BLOCKED without a full checkpoint and an
+  independent ModelOpt reference.
