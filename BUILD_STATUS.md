@@ -1499,3 +1499,107 @@ RESULTS.md for the honest numeric models.
   `loops=3` remains mandatory for any future number. `*_ctrl_down.weight` and
   `loop_msg_query.weight` remain out of scope; section-3 item (b) stays
   NO_GO_BLOCKED without a full checkpoint and an independent ModelOpt reference.
+
+## M56 - real-weight rank-64 down-controller (Q/K/V/FFN) BF16-to-F32 gate (2026-11-29, branch main)
+
+- Closes the next bounded, weight-bearing slice of section-3 item (b) of
+  `loopkit/docs/INKLING_INTEGRATION.md` after M49-M55. M50 verified the FFN/mlp
+  gain/forget controllers, M55 the Q/K/V gain/forget controllers, and both
+  explicitly left `*_ctrl_down.weight` out of scope. M56 verifies the four
+  rank-64 down controllers (Q/K/V/FFN) of the same core layer 6. Full item (b)
+  stays NO_GO_BLOCKED.
+- Five new ASCII-only, tab-free files under `tools/audit/` with sha256:
+  contract `CTRL_DOWN_F32.json`
+  bdf595b71b1f8130d39ea41051148d8a7e4a7bd3db6dbf9e0a3fb3069ff0f3d7, checker
+  `check_ctrl_down_f32.py`
+  9ed311634185953dca579124cbe7b8bafb2cc3a38bf9b56d3e1632940a619fc0, tests
+  `test_ctrl_down_f32.py`
+  fcf5e55600d6eac475d175b0882c347f3646be48e5f1744fe5516c2569fe1c0d, scope doc
+  `CTRL_DOWN_F32.md`
+  e8374f8784607678a4b1732c4e664ebffeeefe6aeb0c4961c3dfbebe7ac7c510, generated
+  `M56_CTRL_DOWN_F32_SUMMARY.json`
+  d9d3b7c61519cfedcd147022970385ea5a99629ab94ad0e9752ff3cdc7353e65.
+- Header provenance: bounded out-of-band read of
+  `thinkingmachines/Inkling-2-Mini/model-00001-of-00001.safetensors` bytes
+  0-148415 (148416 B, sha256
+  a154b6ce2ead7032e9c0edcdcf020bf819a35f5078a36cce90938abe4d2c5247,
+  header_len 148408, data base 148416, 1244 tensors), byte-identical to the
+  header frozen by M49-M55. The checker decodes only embedded base64; it makes
+  no network call and opens no cached checkpoint or probe path.
+- Four real BF16 [64,4608] down-controller slices, each the leading 1024
+  contiguous bytes (512 BF16 codes, row 0, columns 0..511): attn at absolute
+  start 2109822816, sha256
+  243811cd6ee85c9d6dd01b101db3bf22dee53e7c8992072616ef04a59b510199 -> F32
+  sha256 9ce869bca29695366b5444179285d6da8682facedcd6c141d6cea38ac32d5041;
+  k at 2111002464, sha256
+  f4fd81b6094f2a350644d307c2f2d20084f05acebf3ffa12aecb4744d340c223 -> F32
+  sha256 e991b5e68c4375dfd0bebbe636559d5cef7fabedc3b492c6a31d7dc2667dde2d;
+  mlp at 2112182112, sha256
+  9c45c4aa69170b63684236cd052dd954d934111f9dfb2d288b29102aa2610078 -> F32
+  sha256 fee801063a8efc6eefdf736818cc30b592363ec9382885328c3e9328371ff857;
+  v at 2113361760, sha256
+  0874f57e1921e174ce3e11e928c00134e71d6890df9054db2617f7fb8d79bd7f -> F32
+  sha256 e615108c85b67ef776b079828f54595da2a8ce669917e9f954b3d28b8d5b6434.
+  Each `absolute_start = data_base + data_offsets[0]` and each span lies inside
+  the real 589824-byte tensor extent.
+- Live converter: `filter_tensors` normalizes `model.llm.` to `model.`;
+  `TensorNameMap(INKLING2_LOOP, 24)` maps the four normalized names to
+  `blk.6.loop_q_ctrl_down.weight`, `blk.6.loop_k_ctrl_down.weight`,
+  `blk.6.loop_v_ctrl_down.weight` and `blk.6.loop_ffn_ctrl_down.weight`;
+  `tensor_force_quant` returns F32 (integer 0) for all four. Dependency closure
+  pins (live sha256): `conversion/inkling2.py`
+  aace332cd7a8b13fe5ba69abeb59d06fef4f8166aad4232a7f2ef7ae14bdf3d7,
+  `conversion/base.py`
+  614b6c6be37ba7b4fb15dc4771de524895177da3ec74b155bc4d650ed8c7c6ef,
+  `gguf-py/gguf/constants.py`
+  f31289cf677a5125cc37cd58d87228199d5f0a124f583deb95a93fcfd79e086b,
+  `gguf-py/gguf/tensor_mapping.py`
+  c653a1993368f9967ef3788949f9e71c88b123938889d1180d13ac76b38aa463,
+  `gguf-py/gguf/lazy.py`
+  dbcf8b7376284ab2d920103657cc52c1c62e93fec3856a08a1ae638394e6a7c1.
+- Bit-exactness: torch `bfloat16.float()` and an independent pure-python
+  BF16-code-shift decoder both give 2048 F32 bytes and 512 finite values per
+  slice, with 0 differing bytes for all four slices. The BF16 roundtrip is an
+  internal regression invariant only, not an independent correctness proof.
+- Fail-closed design: NO_GO sentinel before checks, atomic `os.replace` final
+  write, exact contract/summary top-level key sets, checker sha256 pinned in the
+  contract plus a second literal in tests, contract sha pinned in tests,
+  committed summary digest pinned in checker and tests, live source sha pins,
+  static no-network/no-probe-read self-checks plus an AST file-read allowlist,
+  canonical summary mandatory by default with default-off `--bootstrap`. The
+  finite-values and roundtrip checks require ALL four slices (not any one); a
+  regression test covers the one-slice failure. Caveats inherited from
+  M50/M53/M55: a bootstrap run with a non-canonical `--out` reports committed
+  checks as PASS without authenticating a committed digest, and if all write
+  primitives fail a stale PASS may remain readable, so only the exit status is
+  authoritative in those cases.
+- Two Hy4 Flash subagents (implementation plus independent adversarial review:
+  0 CRITICAL/HIGH; 1 LOW fixed before commit - the byte-hygiene test now asserts
+  no CRLF as well as ASCII-only and no tabs; 4 INFO inherited caveats recorded:
+  NO_GO F32 digest shape reporting, canonical-only digest check naming,
+  all-writes-fail stale PASS, and unconditional digest/name info lines).
+- Local validation: canonical checker exit 0, verdict PASS, blocker empty,
+  38/38 checks, differing_bytes 0/2048 for each of the four slices;
+  byte-identical on rerun; targeted suite 51 passed plus 15 subtests; full
+  `PYTHONPATH=../loopkit/src:gguf-py python3 -m pytest -q tools/audit` 1131
+  passed plus 47 subtests; loopkit fast suite 40 passed, 1 deselected with
+  `PYTHONPATH=../loopkit/src`; M39 wiring evidence chain PASS 94/94 and M43
+  runtime evidence chain PASS 52/52; `git diff --check` clean; all five new files
+  have 0 non-ASCII bytes, 0 literal tabs and 0 CRLF. The first full-suite run
+  hit `OSError: [Errno 122] Disk quota exceeded` from accumulated pytest temp
+  artifacts; disposable `/tmp/pytest-of-*` dirs and this run's own review copies
+  were removed and the full suite then passed unchanged. No `src/`, `common/`,
+  `ggml/`, CMake, conversion, gguf-py, loopkit file, engine rebuild,
+  network-by-checker, Kaggle kernel, issue or PR.
+- Commands from the fork root: `PYTHONPATH=../loopkit/src:gguf-py python3
+  tools/audit/check_ctrl_down_f32.py --root .`;
+  `PYTHONPATH=../loopkit/src:gguf-py python3 -m pytest -q
+  tools/audit/test_ctrl_down_f32.py`;
+  `PYTHONPATH=../loopkit/src:gguf-py python3 -m pytest -q tools/audit`;
+  `PYTHONPATH=../loopkit/src python3 -m pytest -q ../loopkit/tests -m 'not kaggle'`.
+- Scope: BF16-to-F32 upcast bit-exactness on the leading 512 BF16 codes of the
+  Q/K/V/FFN down controllers of layer 6 only. NOT full-checkpoint conversion
+  parity, NOT tensor or logits parity, NOT an engine run, NOT graph execution
+  and NOT timing. NO SPEED CLAIM; CycleAudit `claim<=ci_low`, `repeats>=20`,
+  `loops=3` remains mandatory for any future number. Section-3 item (b) stays
+  NO_GO_BLOCKED without a full checkpoint and an independent ModelOpt reference.

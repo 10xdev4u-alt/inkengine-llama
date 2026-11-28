@@ -1,0 +1,199 @@
+{
+  "checker_sha256": "9ed311634185953dca579124cbe7b8bafb2cc3a38bf9b56d3e1632940a619fc0",
+  "converter": {
+    "class": "Inkling2LoopModel",
+    "filter_method": "filter_tensors",
+    "function": "tensor_force_quant",
+    "needles": [
+      "name = name.replace(\"model.language_model.\", \"model.\").replace(\"model.llm.\", \"model.\")",
+      "        if new_name.endswith((\"loop_msg_query.weight\", \"_ctrl_down.weight\", \"_ctrl_gain.weight\", \"_ctrl_forget.weight\")):",
+      "            return gguf.GGMLQuantizationType.F32"
+    ],
+    "path": "conversion/inkling2.py",
+    "quant_value": "F32",
+    "sha256": "aace332cd7a8b13fe5ba69abeb59d06fef4f8166aad4232a7f2ef7ae14bdf3d7"
+  },
+  "cycle_audit_required": "NO SPEED CLAIM; CycleAudit claim<=ci_low repeats>=20 loops=3 remains mandatory for any future number.",
+  "dependencies": {
+    "conversion_base": {
+      "path": "conversion/base.py",
+      "sha256": "614b6c6be37ba7b4fb15dc4771de524895177da3ec74b155bc4d650ed8c7c6ef"
+    },
+    "gguf_constants": {
+      "path": "gguf-py/gguf/constants.py",
+      "sha256": "f31289cf677a5125cc37cd58d87228199d5f0a124f583deb95a93fcfd79e086b"
+    },
+    "gguf_lazy": {
+      "path": "gguf-py/gguf/lazy.py",
+      "sha256": "dbcf8b7376284ab2d920103657cc52c1c62e93fec3856a08a1ae638394e6a7c1"
+    },
+    "gguf_tensor_mapping": {
+      "path": "gguf-py/gguf/tensor_mapping.py",
+      "sha256": "c653a1993368f9967ef3788949f9e71c88b123938889d1180d13ac76b38aa463"
+    }
+  },
+  "description": "M56 embeds four bounded real HF down-controller slices fetched out of band. The offline checker loads the real converter class, derives mapped names with filter_tensors and TensorNameMap, checks tensor_force_quant returns F32, and compares torch bfloat16.float() with an independent pure-python BF16 code shift. Scope is storage precision only: no full checkpoint conversion, no tensor or logits parity, no engine run, no graph execution, no timing and no speed claim.",
+  "doc_note": "full section-3 item (b) remains NO_GO_BLOCKED without a full checkpoint and an independent ModelOpt reference",
+  "frozen_on": "2026-11-29",
+  "header": {
+    "bytes": 148416,
+    "data_base": 148416,
+    "header_len": 148408,
+    "sha256": "a154b6ce2ead7032e9c0edcdcf020bf819a35f5078a36cce90938abe4d2c5247",
+    "tensor_count": 1244
+  },
+  "layer": 6,
+  "note": "BF16 to F32 upcast bit-exactness on the leading 512 BF16 codes (1024 bytes) of the rank-64 down controllers of layer 6 for the attn (Q), K, V and FFN (mlp) streams; closes the *_ctrl_down.weight gap left out of M55; no full checkpoint, no engine run, no timing",
+  "provenance": {
+    "checker_reads_cache": false,
+    "fetched_out_of_band": true,
+    "network_access_in_checker": false,
+    "note": "The four bounded slices were fetched once out of band from the real HF checkpoint. The checker decodes only the embedded bytes; it makes no network calls and opens no cached checkpoint file.",
+    "source_url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/main/model-00001-of-00001.safetensors"
+  },
+  "reference": {
+    "bf16_rule": "each 16-bit BF16 code shifted left by 16 into an IEEE754 F32 bit pattern",
+    "kind": "independent pure-python BF16-to-F32 bit shift, no torch and no gguf imports",
+    "output_bytes": 2048,
+    "output_sha256": {
+      "attn_down": "9ce869bca29695366b5444179285d6da8682facedcd6c141d6cea38ac32d5041",
+      "k_down": "e991b5e68c4375dfd0bebbe636559d5cef7fabedc3b492c6a31d7dc2667dde2d",
+      "mlp_down": "fee801063a8efc6eefdf736818cc30b592363ec9382885328c3e9328371ff857",
+      "v_down": "e615108c85b67ef776b079828f54595da2a8ce669917e9f954b3d28b8d5b6434"
+    },
+    "output_values": 512,
+    "roundtrip_internal_regression": true
+  },
+  "schema_version": 1,
+  "scope": "BF16 to F32 upcast bit-exactness on the leading 512 BF16 codes (1024 bytes) of the rank-64 down controllers of layer 6 for the attn (Q), K, V and FFN (mlp) streams; closes the *_ctrl_down.weight gap left out of M55; no full checkpoint, no engine run, no timing",
+  "scope_flags": {
+    "full_checkpoint": false,
+    "full_checkpoint_parity_claimed": false,
+    "item_b": "NO_GO_BLOCKED",
+    "no_engine_run": true,
+    "no_graph_execution": true,
+    "no_timing": true,
+    "real_weight_slice": true,
+    "speed_claim": null,
+    "speedup_claimed": false,
+    "tensor_or_logits_parity_claimed": false
+  },
+  "slice": {
+    "attn_down": {
+      "absolute_start": 2109822816,
+      "base64": "FLyZuw07LrwEPOm7Hrv8uwM6iTvRu4W7LTydO3866LtQPCc5ubndO087qrvrPIG7PboWPFg7MbxnOk88wrtmOm07Rbodu8S6ATueO8c8VTkfOi67NTtjPPq7PLuPO0c7cTw/PL+7bzuBvOg7ALw3uru7AD3Nupo7pzq5u407p7yGPIE8Azszu4a7NTwxuwK8v7sbuRm6pzs4POW8kbsFO7M6q7yCO6M5gDyQOzc8PTpvPLS5LLvru6+8uzmku8u7AbxLvCg8xTopvHG72LtJPLs8kzziOOo7nTtRvHu8IzoqvAo7mDylO/s7iLocvOI7BjwtPLK7dbtkPDQ8eLt0PDI8xDtHOZ873zqEO3I6ZjvtuwQ8WDoSvOM7Uj1FuxY7qbz3O7E7IrwiOxG7o7t3vA286rvyO/06NLtkOwW8KLzXu4A7qzv1u5i7TLvXu4I7oTvoOoE76rsFuyY8FTv7ux86kjwiPDQ8h7vnOz2847wuPHQ8WbxovNw6UzwOu0A8qzpHOx+8kryjOhw8TrzFO4Q6ELztup87o7snvE27sLuMvAo8Zbs0vFO8KrsFvLs6SjtXOxK8CzyGu2Q5QLzDuw+8vbwAvBy717thu2o7VTynOQe8ATqhuyE7CTyfu5W8W7yKOiu8+LuNugw7obxbPB88bTvau507B7tEOz08HjxZuyM8bLzZO0G7Bry/vIS84LoKOog7NrzNuQ08ijtGvLA7qbuLPCU8bbunu1C7i7tluy68T7xZPCA7Rbzhu6O7obtGPDE8/DtROzq7njrtuhO8l7yxuwM8NjxFuz67IzuGuhw8ijswPF481TelOx+7GzzbuyI8tjk7PBy7Dzysuhe7xbsHPHG7vjv4O0s8ZbvXO9C7wLuxO1A7jTxgPFG8HztIvGy7DbzUO5a7kTzpOxy7azyuuzg7hryRu548ZjvJuxy8zzg7PDY6+TpLPF481TsrPBY6Ajy4uyE447rLO8S7sLqDPM26tDwZvAW7u7u2Owc8JjttOt86U7ysuyw8lzmTO+U43bszvCo5OTxVOy87djvTOiM7Qjy3uwa69Dp/u1E8Fjy5upi8cLtXvIW7wTuFPDI7hzwXPD28sju8uw66mLjeO3G7ODybvIS7RTwKvFq8xjs1vKq7QrvRuaG8x7sFPBm8kDoiPHu7VbwcvLW71zwSvGY8MLs3vJa7hzyVO1U7WLvOO/Y5qDw9u7G7pLtru5A8pznvuk07BjxpO567abssPDs7TjxwO9k75blCu6M7IjyHu8M6+TuCO3m8njxGu0U8+LxWPOK7N7yyupO7rDq/u407WTy6u387lLt4O6U7gLwoPE27SjvGuw88szoVvE07YDsTvL67UDtFvA==",
+      "column_slice": [
+        0,
+        512,
+        1
+      ],
+      "data_offsets": [
+        2109674400,
+        2110264224
+      ],
+      "dtype": "BF16",
+      "mapped_name": "blk.6.loop_q_ctrl_down.weight",
+      "row_slice": [
+        0,
+        1,
+        1
+      ],
+      "shape": [
+        64,
+        4608
+      ],
+      "slice_bytes": 1024,
+      "slice_sha256": "243811cd6ee85c9d6dd01b101db3bf22dee53e7c8992072616ef04a59b510199",
+      "source_tensor": "model.llm.layers.6.controllers.attn.down_weight"
+    },
+    "k_down": {
+      "absolute_start": 2111002464,
+      "base64": "JzxAu2Y7vTszPEO6lzyVvG27c7xbO5o84jogO367orsavAq8d7tzuZa8jLxGPD08pzweOxg8FrxePDi7Nzw5O5c7kDymuxm8DjskvN27KzyCuwW8l7tUvI47xrsSvLy7XbsevJg83DvIO488GzyhuzU76Lx7u/w7JbypOyG8j7vAuk68JbxbuSM7tjyvPG46OzzjO8a7/Dv1u5A7HjoGOye8C7tCO7m7XLoMO707HTrQOlI7frz6uaS8djoKuwe8SrvOO5K8NLxcOnU6zzuzvNc5aruLOyg74DvdO388hzuMvM+7Eztxu1C8yrvMu1G82js9vDm8SLyNvAo7HblNOzO8BLz/uyQ8Hbs1vJg6rLsbvIc8GbxUPE04VDyKOw68xju7u3q7T7xnPJY7jTkLPF+8RzuXOyA81rodvMW7ibxQvOI8RToSvEa6nrtPuvA7A7wavGg7nDkZPFu8sjrYuve6UTzJuzO8bzy2O/c7jTuBvEy72DkDPPE6lTsfu4c7hTy4OSW8rbyEu7C707k2O727zrxcOjA7Qrx/PDi89bsDvfg7irpeO+A7T7xWPFc7hTynuoC8QLqVu6A8V7z6u2O7cTyUO028CLvIu2S8obutu647qDuCPPC6JjvnPC47PLyzO068tzrhu5M6pbmbO9E7W7ytucc72zuMu486fzt5u5I8HzwQvFE6DrtIvOk637wqvKg7xDpOvNI70rt+u2o7drs+Onk8HruNu1O82LuGPIE8RzyuO5866jzOuYG7jLw6uxu7kjwivKU85DvouxM7fbtjPI68e7rQuk67STyEvBi8k7dsvNI5EbwRvGW8kDwNPFi7Xbwou4c7Ezxxu4e7EbyUu+C7R7xOOdw7JTuPuxq8q7rOOma7mDybvBu8hbk4u3S8VruIO7i7rDswOhE8ZrqJurU6OzxHvBS8WLqfOnQ8EDwfvKG8OjydOwg9arw7vIY7GDqOu7a83Dsmuy8847qWOyg7OLvauoE8ijxmO6I79DpvuyY72LxKu7I7DTyJO4i8RTsXOBi7qjslvFG78DuVut86pLuVvDg8VrqFusg5aLuKu0+7Hrvxuxe8OLy6OCq8QzsqOru7z7sZPEM8Xrt3vPw7Jjwcu7G5Orl9vGg8PDviO1A8ETz9OyY8z7uZu8c6mjuFOle6iTq5Ooa867yXPBo89Ts6PDk7Yjxcuxu8HDwSPFY8X7fhu+K7A7v0O/u6X7xnugM7szuduiO7zjpDOjq8V7stvOg6Ezv2u5a7j7zXtbC7HLxBvFi75Lpyu1O7wLysuq+5YLvWO+e7o7xrPDm6NDtuvEK8/jvyOia8HDu6O0U87rqZu7y7tztFuhS8OzwwvJi7urs5PA==",
+      "column_slice": [
+        0,
+        512,
+        1
+      ],
+      "data_offsets": [
+        2110854048,
+        2111443872
+      ],
+      "dtype": "BF16",
+      "mapped_name": "blk.6.loop_k_ctrl_down.weight",
+      "row_slice": [
+        0,
+        1,
+        1
+      ],
+      "shape": [
+        64,
+        4608
+      ],
+      "slice_bytes": 1024,
+      "slice_sha256": "f4fd81b6094f2a350644d307c2f2d20084f05acebf3ffa12aecb4744d340c223",
+      "source_tensor": "model.llm.layers.6.controllers.k.down_weight"
+    },
+    "mlp_down": {
+      "absolute_start": 2112182112,
+      "base64": "n7x3Or28pbxdPCu6Az2APKE7ujsgPFY61zxbPNM7Br3qO4a8FDw5uoW8mTuMvPW7mDq7PDS93buMPES9irvru1870byIPG47vbxDvIw8oLzqOqU7xLuIPJE74DyIuxQ8YjknvHa8bzvevMo5Zrw3PLm8h7uCvFq8l7wpPPo5MrwzPBe8WDyfPOI8srxwvB68x7s8vMG8KzwVPew8DDwOPOS8kLwCveK6xruJPNu8yjoyvIO8rTuHvCQ9q7wPOMG8YLyVPO+7vrvYO5E8I7wHvL66mzyxO4a8Mzm8u4A8ijtjO6I8WLuKPHS8UjtevVi8+7savC4727upO487mjzsu7i8czx0uqK8Y7yrO0W9Yzw0Pb08gruhPL27Q70Iu0y8lDo+vZW8sTzYOQ09J7z6vEy85bvCOeg6MrwVvJS8ADy8vAk9lztePHU7Gzz2uyo8EDsGOwM9oDw7PJw7sbpyO1q8vjxCOxa5azw9vOc777ywO8I8iTtqPM284bqEO907oDwiPCY86jwPvCQ8xzyovPO7QrwKvFC8N7tqPKY7jbyyOwU8jLxcO9M8ZDzVvHm8tjy3Ozc8yzwGPaC8ubvWO7q8uzwZvFC8j7xhPEI87jzIOwK96bs1PUg8qDxWvLa74TyCvGI8ojzLu2A8G7mhu9c8RLwRPH48Cb08PJ08Zzy9O1e8iTtTvfk7qLqFu5u8HTsZPOU7+TwevK489jwfPEG8r7yavMa5Ar08PGI8Fbu/u7m71TvyPPc6iDuXuyk8yTy/vNq7gTvHO148szwuvHs6zDxzPIO74zv8uqE7ErtZvOE7n7rJPBC9e7wqvK68H70CvQI8Oryeuzs8YDrPvE48IL2GPEQ7DzxtvDG96zu4PMO7ojsKO7I8UjyOvLE7orsiPEE7OTtFu487ZzwMPN+8hrskPZe8XDxqPHw8EjzvPNs8dTyrvLK7iDzqvCc807ziuro6TDwXvKU8Tj2wvPO6ZThYO/k84Tv2PJ47NbsmvFG8qLtMvCm8FrxLuoW8o7wRPB09nTzou2U8xDvZPDo7OzqSvB85iTsRPBM7BT0QvcC8CbzMO6k8q7wOPCc9ADyhvN28UjyEu547nLxrvLY5p7nnure84Lzdu3Q8Ujxcuao7e7z1PKu8EjxYvEk73Lu3O2C8PbwJOws9mLxbu/U877u4vDa8FTyePI87A73quxU7+7sCPU69ITu+u/i61zyiuwW80bm1PCo9fbwgvKW7UbxIPIi7qjwePCS8Hju4OwW9rjz3PIg5czwAPAK91jyGOiw89LuWvAW8BrsCPZW7fzxQvOI8ZbwgPMw7Nbv6O1G50TwVPDY8xbyWOZ+7mLvRuze8YLxXvFo8j7twvA==",
+      "column_slice": [
+        0,
+        512,
+        1
+      ],
+      "data_offsets": [
+        2112033696,
+        2112623520
+      ],
+      "dtype": "BF16",
+      "mapped_name": "blk.6.loop_ffn_ctrl_down.weight",
+      "row_slice": [
+        0,
+        1,
+        1
+      ],
+      "shape": [
+        64,
+        4608
+      ],
+      "slice_bytes": 1024,
+      "slice_sha256": "9c45c4aa69170b63684236cd052dd954d934111f9dfb2d288b29102aa2610078",
+      "source_tensor": "model.llm.layers.6.controllers.mlp.down_weight"
+    },
+    "v_down": {
+      "absolute_start": 2113361760,
+      "base64": "GTyuuhO8WrwgvFw8Cjx0PMw7RTy+O4E8+bm+u407DDyWu5I8hbqkOw482TunOyG8/bxcunI8vDpDOqO6wbq+ux68wjuiPCI8FDz6uuw7QLyDvKS74rtHO4+8SDtOub07JDyOu448ObuKvB67o7yWO2M80DuhO5o8ZTxKvJQ7ebziu0Q7zbuDPNG7h7waOjC5VTwovKQ8UTwIuv87ljybu1G817zGu027VTvUu0G5hzwWOzw7zrqbvHe8BryePDi8truuO967uTuxOy47yLuGPCW7wTmRuw48KDteO8g8EDsAvDm8gTw2Oxo8YbwMvAM6FT0cPPI7QryNvBE85DvuOpm8JLywuQm8JzyBvKw7LjwCO028B7wpPJa7Ubz3u6w7s7sPvNu7QTsuPI+8nryYPOC7bjxOPPU7LjqEOwS8MruVu4C6u7vAvEe7w7v6O5M80zoqu7s7GTzMuwe8fzvdu9k7tzuVO+k7mTwTOp67lbvUvB68eDsnPDM71ztzvD+6RTx9uzI7YTzjOje8hjz+uxu8xDuhPD67z7sPvLW7xDp2u5+7oDuFu407DDwxvJY6m7vaO4A6Lby1upi8Krwwu0u8orwmO0m8WLwVO5M7UjzWuig7Gbs3PLo7lTuEuw+9DLwZvKm8mDzQupm8Kbw6PLO78zoJPAU8oDt7vBO88juQu3w7yTqIuvU7aTwWvOG7pDzxOru6aTxPu3S76zurPD+4zbtIu7W8QDw4PCa7ybtuPOu7rLsuO7U7jTwUuwm8yjtRvKA8orsdPGm8nTvAOxI8LjuXu5M7VLtGPOe7p7tBPQY8RbgNvO28K7rCvBA9Hry1Ovw7jzsru5u7brzbO6y7hToXvBA8djwAPAK8Pbt6urm7CTz+O3Q8e7zWPFO7gDzoO3I73ztEvDe8PbyBu4y8GDwMPGc7FDxxOw489buCPC68FzyvvOq8QztmO/47jjtCvJU8lD1Ou627/btRPGM8sbuQO9G8B7wmPLW76zsRu546ULsxPDq6g7vHu0I8Zbnpu5W7nDwvvMI72rp1u1S7Rrs5uxa80rs9O5K6h7tgvCe6OrwSPOe6UTx0vFQ8Y7oKPX68vLtAPKE86zoPPI27K7yhPF48FTyGvJc7Bjyxu7W7mzubu6e64bmQu727nbvsvJE8PrqFumu62rpMOyc89TzpOpc73TkyvNg7jLtJvKk7wLsMPMk6YrwCu6a7OzwmPG67s7sOPL47xbu6O0G8KrtXuwO8/Dplu4+7sDwEOgG8hzw1u0w7urx0vMC7ODlfuzg8t7tLvBW7wLy7PCm8FDziuhc8Hzvbu6G7trsmuzS7nrqBO528q7h+uwI8STxeO9c7UjumvBm7JruxPA==",
+      "column_slice": [
+        0,
+        512,
+        1
+      ],
+      "data_offsets": [
+        2113213344,
+        2113803168
+      ],
+      "dtype": "BF16",
+      "mapped_name": "blk.6.loop_v_ctrl_down.weight",
+      "row_slice": [
+        0,
+        1,
+        1
+      ],
+      "shape": [
+        64,
+        4608
+      ],
+      "slice_bytes": 1024,
+      "slice_sha256": "0874f57e1921e174ce3e11e928c00134e71d6890df9054db2617f7fb8d79bd7f",
+      "source_tensor": "model.llm.layers.6.controllers.v.down_weight"
+    }
+  },
+  "speed_claim": null,
+  "summary_expectations": {
+    "checks_passed_equals_total": true,
+    "item_b": "NO_GO_BLOCKED",
+    "speed_claim": null,
+    "verdict": "PASS"
+  },
+  "summary_path": "tools/audit/M56_CTRL_DOWN_F32_SUMMARY.json"
+}
