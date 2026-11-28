@@ -1,0 +1,155 @@
+{
+  "checker_sha256": "1a2885c496c8901f6ff0a3a8b9b5f4add65cb976080eae50e40417a82a80f90d",
+  "converter": {
+    "class": "Inkling2LoopModel",
+    "filter_method": "filter_tensors",
+    "function": "tensor_force_quant",
+    "modify_method": "modify_tensors",
+    "needles": [
+      "        name = name.replace(\"model.language_model.\", \"model.\").replace(\"model.llm.\", \"model.\")",
+      "        name = re.sub(r\"attn_res\\.attn_queries\\.(\\d+)\", lambda m: f\"layers.{int(m[1]) + 1}.attention_input.query\", name)",
+      "        if new_name.endswith((\"_conv.weight\", \"_clip.weight\", \"_res_query.weight\", \"attn_rel_bias.weight\")):",
+      "            return gguf.GGMLQuantizationType.F32"
+    ],
+    "path": "conversion/inkling2.py",
+    "quant_value": "F32",
+    "sha256": "aace332cd7a8b13fe5ba69abeb59d06fef4f8166aad4232a7f2ef7ae14bdf3d7"
+  },
+  "cycle_audit_required": "NO SPEED CLAIM; CycleAudit claim<=ci_low repeats>=20 loops=3 remains mandatory for any future number.",
+  "dependencies": {
+    "conversion_base": {
+      "path": "conversion/base.py",
+      "sha256": "614b6c6be37ba7b4fb15dc4771de524895177da3ec74b155bc4d650ed8c7c6ef"
+    },
+    "gguf_constants": {
+      "path": "gguf-py/gguf/constants.py",
+      "sha256": "f31289cf677a5125cc37cd58d87228199d5f0a124f583deb95a93fcfd79e086b"
+    },
+    "gguf_lazy": {
+      "path": "gguf-py/gguf/lazy.py",
+      "sha256": "dbcf8b7376284ab2d920103657cc52c1c62e93fec3856a08a1ae638394e6a7c1"
+    },
+    "gguf_tensor_mapping": {
+      "path": "gguf-py/gguf/tensor_mapping.py",
+      "sha256": "c653a1993368f9967ef3788949f9e71c88b123938889d1180d13ac76b38aa463"
+    }
+  },
+  "description": "M57 embeds four bounded real HF F32 slices fetched out of band. The offline checker loads the real converter class, derives filtered and mapped names with filter_tensors and TensorNameMap, checks tensor_force_quant returns F32, and checks modify_tensors emits one byte-identical F32 tensor per slice. It also compares a torch F32 interpretation with an independent pure-python struct round-trip. Scope is storage and export byte pass-through only: no full checkpoint conversion, no tensor or logits parity, no engine run, no graph execution, no timing and no speed claim.",
+  "doc_note": "full section-3 item (b) remains NO_GO_BLOCKED without a full checkpoint and an independent ModelOpt reference",
+  "frozen_on": "2026-11-29",
+  "header": {
+    "bytes": 148416,
+    "data_base": 148416,
+    "header_len": 148408,
+    "sha256": "a154b6ce2ead7032e9c0edcdcf020bf819a35f5078a36cce90938abe4d2c5247",
+    "tensor_count": 1244
+  },
+  "note": "F32 byte pass-through of the real attention-residual query bank on bounded slices: the +1 block-index shift for attn_queries.i, the [3,2304] three-pass tail bank, and force-quant F32 on real HF bytes; no full checkpoint, no engine run, no timing",
+  "provenance": {
+    "checker_reads_cache": false,
+    "fetched_out_of_band": true,
+    "network_access_in_checker": false,
+    "note": "The four bounded slices were fetched once out of band from the real HF checkpoint. The checker decodes only the embedded bytes; it makes no network calls and opens no cached checkpoint file.",
+    "source_url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/main/model-00001-of-00001.safetensors"
+  },
+  "reference": {
+    "kind": "independent pure-python struct '<256f' unpack/pack round-trip, no torch and no gguf imports",
+    "output_bytes": 1024,
+    "output_values": 256,
+    "rule": "each embedded slice is little-endian IEEE754 F32; torch interpretation and struct '<256f' unpack/pack must reproduce the raw bytes unchanged",
+    "torch_rule": "torch.frombuffer(bytearray(raw), dtype=torch.float32).numpy().tobytes()"
+  },
+  "schema_version": 1,
+  "scope": "F32 byte pass-through of the real attention-residual query bank on bounded slices: the +1 block-index shift for attn_queries.i, the [3,2304] three-pass tail bank, and force-quant F32 on real HF bytes; no full checkpoint, no engine run, no timing",
+  "scope_flags": {
+    "full_checkpoint": false,
+    "full_checkpoint_parity_claimed": false,
+    "item_b": "NO_GO_BLOCKED",
+    "no_engine_run": true,
+    "no_graph_execution": true,
+    "no_timing": true,
+    "real_weight_slice": true,
+    "speed_claim": null,
+    "speedup_claimed": false,
+    "tensor_or_logits_parity_claimed": false
+  },
+  "slice": {
+    "attn22": {
+      "absolute_start": 323520,
+      "base64": "b8hqvu0alj5jXzk+53VrvuUYrL7AMNU+lcR9PiuuOT64h4e+yzW7PuZkjr6hBLK8NUIcvpeunb6RrU4+EQRou70BDb63hJC+9sYKPvfIlT318tk+SLB5Pejhhr7XJtc+hWP5PR9iwj549ZO+wg1RvcxGAz+cjl2+wSJsvW99sD6S8qk+9A9ROxog4z6MXFo/iGFdPvj3wz7jQMq95yxyPfB/ib4ekgI/yhv6vKdED798wA+95cdvvs0pVz3ZZFK+cHe1PiigAD4mIi69vxRsvhYeHD6Z+5E9c6AVPg/Fj76uKES+HybavoqrUL4JAFa+FkluPt/TbT9ghdU9v17PvuIEKD43eAU+PdsEP7QgzD1PcFm+yNUIPSvm6L4Tt6o9LGRivvNszT4lYam+ctOkPqlZbT4SMHm93z/gvvRo+bk0e/q+oveOvpEOCb5Theg+p6iYPYHrxj05SIe+XqGYPdntVr4bnKm+KXuiPU56375Ay4A8HrlRvTUOtD03zAm+o0wWvhK6bb27q1c+ib47PhVwT74mtCi9mlynvhfsfr4CmBq+llnDvof5Uz44oDa9pOa+vjcKUD7Nw6G+iqDiPS8pGT6QO6W+I6S0PUoceb+3Dz++VgkKvUMEDD2n44C+lwVjvs243b0hhgm/2xblvZaudD1dldY9ISmzvv6a4D1h6yg7e69qvueGPD1kxOE+JTO1vbljCT5ZLlO8tu5EPzJRBT3mvea9P/oFPxWXw70JNSw+T4NRPtBBkz3eBCM+Lr1Fvjdsjz3JBzM/iZSOPknEPL8b+ga+c4Q9PgRlAj6SVxe+Rw0/vy2UzT5ndaW+7pyUPj4nMj5Pxb09A2AVP8IrTL5KY+w+yo79vk31dz52gOA9W8Yvv3/hQDwnS3M9Em6tPsZTiL/3oCy/K0yKvs/IDj41RVK+5rLTPqcZTr9am7M8I1jCvrgfGr+acIw97K9KPll1XD3coaw+wuf+vJENWj/yocM9FVfhPQlYCr5dnTi+21IUPjh28b08/B89oKs8PBVoW76fEoS+J0Jgv8dtO77ZZr++eLv7PaSid76mv6k+9IJNvx49HT4GcTG+yswKv4tror5EPgE+KS86Po5j3jw9y9s96HXpPq4pArw8YS0+vdmdPoRVoz3N6EO9YiM6PubjnD4GR449l5z4PbQ1Jby8zpE9lW36PI8HSL6BWl0+PpPLPuSqsr5Hp4k79iOPPqaeQr7tdzY+51doPtZ2DL9JrRo9RrfwPu6xqD2P2Im+71ETP3o0tr44NJg/gBRfPhWFQb5AuqK+aZC1vYnYDDxf8Ii+kjPuvXpKv74eaZ0+ErMEvq92u71QrhU/txWcPqoijz5iIow+By8Ovw==",
+      "data_offsets": [
+        175104,
+        202752
+      ],
+      "dtype": "F32",
+      "filtered_tensor": "model.layers.23.attention_input.query",
+      "mapped_name": "blk.23.attn_res_query.weight",
+      "shape": [
+        3,
+        2304
+      ],
+      "slice_bytes": 1024,
+      "slice_sha256": "bedc59e9b9a641a72a446d7e2127df27bd3eed7ae34cf2cf0a8bee6a1e98cfff",
+      "source_tensor": "model.llm.attn_res.attn_queries.22"
+    },
+    "attn6": {
+      "absolute_start": 397248,
+      "base64": "1Z48vnh2UD592Ka93H8oPXFKjr5xXqm+Id6PvcgNtj0mG1A9CKT9PVsIfL4VCHA+oatmvYqc57z4lhG8AEypPrgGWD6RG+u+S4A8vi9MLj7ksiC+y4W6vnXMDD9bwoc+QW/mPj8ePb53hlw+E66svnZKgD1fbRQ+vqSSvoq6G77tIPU6aZ/0vRLciz2oU6c+A6qMPv6uTD3NYjA/SS8PvhdkfD60zd090e2Vu0PwGD8Fbx88ceqjPadhmr28fMe9LqM0vj6mrb1hzZy8i6iEPlc8Zj4YEta9nQVtvgT87z0DoeK+o5ejP9Q4jr48Sby+ulA8PeLvpzw6LY++Kt2Kv5WnXL4us8s9/BwXPg04vr1yP3M+jMjwPuLuGb18/2a9tBSxveKHG7/JXa4+dGV3PqKPhrvIWSi/g1qkPFIdhT786UU+e2nIvkoinj4AmEQ+YJ+FPRGEeT4HTFM9GdQjvnygcr6GXGs+YMijPh7ZV7+jLH2+acU7PsyAJr61Jl2+QjkKvoYwdz3OIV49RvYOvljtVzzO1Ta+5DCjvlkLaz7W0ZM//uExP0CG9j5JB8w9lJQBPv3MsbzWkc4+vl/WPcQmrzzj3fY+elt7vvMTnr0YQ5e+qKO0vQyipz73fje8kUlfvhaHbT43TdK+5687PjSaXD4sDlS+rBtSPl9FIj4xT1O+j3xsPqYEFz/36Kg9EnisvudOC77r7zI+VDjJPV1fBz5U86q+9sTnPMuIDD4bg48+RqadPzAEuDuClLc+bqKavcVCgT1yKtq8JZDQvprNBzw1ZBe+YImJPt0bsD0IM3G+0PoNv7xkLD8T9U09oxFMPwDrFLyirgU+DvKXPJpyo76Pr4y+9DBVPmXLXD7ueAA+TagIP2OHAb7UNuu+fh0QPkwIJL+a4dO+A4lBPgWaB7/nrxk9eWqovZTY+D2y2ys+0DAAvK7R7r6TWby9+IhIPjpSSr6/CjS+F+5ovf1b3j60k5E+WbCvvik5cr2oX5a9iyLSPsvZ7b6jF4g+1BElvI0V8D00bgi/qsx2vyqOmL6stlS+fuVsvdZ4pTz4MSm+FHNxPqN3jDz1R4I+XvcIPva0HD+pyic9Q/uAvgNNj783QqM9b4MtvXsEhD7sQx6++CWFvsFoQz61nGI++s60PkxajD4c8AC/0UhUvQPSuL6TTy8+IFb7vq7yP7/LPl29md7yvmviVL4bqpk8DpUDPjMTZr6ZT1K+gqNUPmxHeD7+12E+HxypPXLEAL8ysgS+5c8xvTlYHr/XNZq/52hKv76hCb611JG+EZ7IPRxlzL6J9Fe9pxIsPh+OdD5uaYI+WjDNPQPU3T0GZA4+6s9oPIYpRb4k0AA/m9EovQ==",
+      "data_offsets": [
+        248832,
+        258048
+      ],
+      "dtype": "F32",
+      "filtered_tensor": "model.layers.7.attention_input.query",
+      "mapped_name": "blk.7.attn_res_query.weight",
+      "shape": [
+        2304
+      ],
+      "slice_bytes": 1024,
+      "slice_sha256": "a83d53eecbb761d527bf4877fb88acdbde591196d4ce2cc7e74a944c30839a37",
+      "source_tensor": "model.llm.attn_res.attn_queries.6"
+    },
+    "mlp6": {
+      "absolute_start": 618432,
+      "base64": "+QMqPtQStz5QEd69uSSyvYqHHr6ezyO8U8SKvkCSgT56u7I97QORPq8Pn75bH3o+9EpmvqwJJT4VACa+ciKGPk2O0z5wnTm+LPj0vGh7rT3CCUa+IY/UPAqlpz78fsU+m5bIPjfnDz7cMei8CvnQvobuiT7mCYg90DvyvnDMSL615Bu+tD0ovrml3z66LBa+dQ/zPkOSBb0oYY0+r4JxPhIsvD4fclU+e0OEPhHeIL6Ntr6++/U2PpKvLj0F5V4+qJO1PYxZg77WcEI9gvRHvqXQiz58qKa+3HEBPxjhJD7AIdW+5/2EPyrCyTwm1Gq+tLAyvjCbjT7Svgi+pjabv5B6GbyW5AQ9UGx2PilhYj1j47e9tdvbPuUoqL6vszS+fFWnPk78Y76SGu69VkmsPjM+AT3FJCe/9xq3vi8Ny70JweO941/rPoILwT4ugJ0+YFWMvabGZz5lBxA+enEwPjZbPD7lTLY+eFdPPJ6LKr//jxS+I5ApPna84D7oL0i8F3Pjvm70qj2JMiY+eEKVPMM7Y70MSDK95tyQvgU26D4K8oE/j+OFPW6rsj6w9n29/eKSPoU1vL2tEyM/Lo1GPtf9kb7uxns+QEC8uyg/Qj5XXyW9wgcFvi+HhD5q4o09I24Fv4EtCD6l1JC+eMJuvW2upz6BlS+99Kw1Pv3+MD6sObI9sA+DPsrhGD4mmXo+7eyevnU4Ar45NiU9ErPCvXFRlj6d/GY+q37OPkSxL78ob4c+2em/P6c6Yr4mo5c+1J1UPmJ5/L3pI48+6t2YvKGOp75+US6+/CaxPXFDlL6F2ak9Kgt7v9z3RT8Kag+7kNfsPiAohbwQr14+XUQTPp01H776soI+2PWuPsE8Fj40XRI9zf8GPvYCh77txAm/nX+2vQX5+b4CoFG/4dOMPf01Nr+UwYI+kpMzPasNDD45R1K+O33LPW3ZaTxFu0m+Ew1BvmT9mL4WHp29MmmnPkCFIj6arCg90YggPlHiG7637be9rKVsPrjrH7+kRg4+wOq5vaRarj6Mufu+BAbivvEe971Mii+/KD4RvukVxjzrbGA9rpUfP7CEkT40awg+IIwYPmRR1D4bfY28IdUfvztWnr+DR/Y+h95wvizIwr4pC9Q9bW5OvZFX7728zIu95IgeP8chAD5iKSW/NuadvEQufr6AOxA/k/j3vkA+Fb/FP3A+Ec+WvgsFL75YtLE9u8WGPNCd7b4NNbQ9cdtxPTsHkz7x7kC8pOr5PcEfK799+9M9KasDvlXCq76ZXZG/Jr+Ovw5mDr7sXTi/mamDPsphGL+hdkq+5iHEvlOOBz/g/vK8sOgvvRsZYj4P6O8+vJN7vmQOjL7pZuI9eTzQPA==",
+      "data_offsets": [
+        470016,
+        479232
+      ],
+      "dtype": "F32",
+      "filtered_tensor": "model.attn_res.mlp_queries.6",
+      "mapped_name": "blk.6.ffn_res_query.weight",
+      "shape": [
+        2304
+      ],
+      "slice_bytes": 1024,
+      "slice_sha256": "98f9a6ff5666d0a2014d4618dd34a0a4a8b6ae4c76aa1bd06e10cdb5b5432fa4",
+      "source_tensor": "model.llm.attn_res.mlp_queries.6"
+    },
+    "outq": {
+      "absolute_start": 655296,
+      "base64": "vf0eu+LDgD1DVyQ+FO+Uvqk/lr0QfGu91ncXPzscLD/bt0W/z5mOPcWdAL8dhos+S1zPPkHDsr1XRbA78aEXu3RUpL31Oq+9ynIOvhBcrb7cb1k/1rphPhpaMz6yutw+sBwtvkMjFj4U/dw9boOnPI41fj5GcYC+B3Gkvhdnoj7YsvI+x/ImPlBXCz70xpQ+n2XBPwIcCT+b7ye+L20cvpviHb7x+p0/3FdpPkpdmD5zZ/s9dtC/vlITGb5mLUY9prJVP2Dmkj6UX5g9wnKFPjbAgL1nkHU+l9Z1PTFBkT3e5v89UDlnvmyDRb7q+0K/qbm2Pt/3tj0Hm9G9SQPVu1zgqz4M6D8+RygQvadITb5vfB++BYkhvwHwuL5++lA/C0HMvpQ7pL0kOI6+6slHvoSEDz4zrwg819qUvmijI76WMpO+pFLzvso5Ij6L8z2+TNBhO8UoWL0AKoY+p06RPdpGub17pvA9X7n+PaFJoL5mrLO9h0oEP2GIhr4EnVI+JwEKv43aIT2+G1q+zJuCvgkE4j5aUwg/VynvvUxY2L1e5mq+yAFkPjNJrj57/LU+ZSRwvpMrZT7dipu7HxUxvi9wlD4n8dE9EYPGvlfxKL9v6RO/iB71vZzP9b4vvP89Q0oSvmIoFz5+w3w+M3C2vSHh3z6du9U9KXCzvBVKEj4GQ44+bx4TvkHhaLyFAe6+RQb7vV8IHT4WQBW/sleqP175ObzfLnW96IEDv/o7FD4LhLW94wPHPZdIDD/jl1a9Gwt1POLGRb5UoRW/m3lMPePXur4KvO89x320vmQwVb6roEY99nQAvzhou75mgmS+L5YxvqfxrT7XBri+PFCSvrrsgT0R/z6/qB2HvmmXED+L5Yo8zCVzPolA3j2pnyY+6NZfvY2ZHb10XGG+krQqPkW6MT30Huy8CARnPuXUHb6sAUW+kVjJPr9yub5HmmI8iMsiPv0BRD0kjHA+QKiTPtstij8bHxY+JnQDP6aQy70M/Ek+NuYTPS0qGj+52JY+3vdoPpiikbwtgFw8ZMiqPqZ0L70DpLA9xHwfPjuOmb3itIW+pNpNvwR25D2a0+Q8GqGVvogVCL+ysye+iCn1vKSUET5WwQu9KOS+Pl3ltL4MWAE+FT3rPQXIJ79qDx++0nP1vMK4Wz3aeZI+ddsXPg4CIj4Lj6A9R4kKPmAjzD7g75C8GAviPt5r9T25QHi+UTSnvcY6e7/WRr6+y1MvPpUF+j7d/2K9lTMAPzyAuL3cjAi9C6NsvgoxK72ACRg+ne8APthEfz0bKSi/bUfHPtd3Jj/uCAG+ZVwCP2aB174SE8g9MEWivuJQn76k6TW+3n2jvfRwIT9uyxs/GQv3vg==",
+      "data_offsets": [
+        506880,
+        516096
+      ],
+      "dtype": "F32",
+      "filtered_tensor": "model.attn_res.output_query",
+      "mapped_name": "output_res_query.weight",
+      "shape": [
+        2304
+      ],
+      "slice_bytes": 1024,
+      "slice_sha256": "9488a8cffe7fa33e0abdecc53ca5b52541f04a88b338cb2b87d9d4b0ec453411",
+      "source_tensor": "model.llm.attn_res.output_query"
+    }
+  },
+  "speed_claim": null,
+  "summary_expectations": {
+    "checks_passed_equals_total": true,
+    "item_b": "NO_GO_BLOCKED",
+    "speed_claim": null,
+    "verdict": "PASS"
+  },
+  "summary_path": "tools/audit/M57_ATTN_RES_QUERY_SUMMARY.json"
+}

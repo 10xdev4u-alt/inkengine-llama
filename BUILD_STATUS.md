@@ -1603,3 +1603,106 @@ RESULTS.md for the honest numeric models.
   and NOT timing. NO SPEED CLAIM; CycleAudit `claim<=ci_low`, `repeats>=20`,
   `loops=3` remains mandatory for any future number. Section-3 item (b) stays
   NO_GO_BLOCKED without a full checkpoint and an independent ModelOpt reference.
+
+## M57 - real-weight attention-residual query bank export bit-exact gate (2026-11-29, branch main)
+
+- Closes the next bounded, weight-bearing slice of section-3 item (b) of
+  `loopkit/docs/INKLING_INTEGRATION.md` after M49-M56. M49-M52 covered expert
+  dequant and w2, M50/M55/M56 the rank-64 controllers, M53 the MoE router gate
+  and M54 the LOOP_MSG_QUERY cross-pass queries. No earlier gate covered the
+  attention-residual query banks that carry cross-layer state into the three
+  loop passes. M57 verifies the converter's +1 block-index shift for
+  `attn_res.attn_queries.i`, the `[3,2304]` tail bank, F32 force-quant and byte
+  pass-through on real HF bytes. Full item (b) stays NO_GO_BLOCKED.
+- Five new ASCII-only, tab-free, CRLF-free files under `tools/audit/` with
+  sha256: contract `ATTN_RES_QUERY.json`
+  100e4d4e5f25ad252e5b081120a322b3c8be7c307b161f504c0e6809ff0c0066, checker
+  `check_attn_res_query.py`
+  1a2885c496c8901f6ff0a3a8b9b5f4add65cb976080eae50e40417a82a80f90d, tests
+  `test_attn_res_query.py`
+  fbbdf2e37d38ce4518545931365ff261a84d3cd6af87150bbd4c10d1944e4588, scope doc
+  `ATTN_RES_QUERY.md`
+  13dd245463b9033d43e01745762b7c7e5ecfdfe71868af582dc5b572d22b7fca, generated
+  `M57_ATTN_RES_QUERY_SUMMARY.json`
+  e82fc9728812a965ad318d7514c1470e7ca68453202496e9d69cc6e94c897f15.
+- Header provenance: bounded out-of-band read of
+  `thinkingmachines/Inkling-2-Mini/model-00001-of-00001.safetensors` bytes
+  0-148415 (148416 B, sha256
+  a154b6ce2ead7032e9c0edcdcf020bf819a35f5078a36cce90938abe4d2c5247,
+  header_len 148408, data base 148416, 1244 tensors, 1245 JSON keys),
+  byte-identical to the header frozen by M49-M56. The checker decodes only
+  embedded base64; it makes no network call and opens no cached checkpoint.
+- Four real F32 slices, each the leading 1024 bytes (256 values at flat offset
+  0): `attn22` from `model.llm.attn_res.attn_queries.22` shape `[3,2304]`,
+  data offsets [175104,202752], abs 323520, sha256
+  bedc59e9b9a641a72a446d7e2127df27bd3eed7ae34cf2cf0a8bee6a1e98cfff, filtered
+  to `model.layers.23.attention_input.query` and mapped to
+  `blk.23.attn_res_query.weight`; `attn6` from `attn_queries.6` [2304], offsets
+  [248832,258048], abs 397248, sha256
+  a83d53eecbb761d527bf4877fb88acdbde591196d4ce2cc7e74a944c30839a37 ->
+  `blk.7.attn_res_query.weight`; `mlp6` from `mlp_queries.6` [2304], offsets
+  [470016,479232], abs 618432, sha256
+  98f9a6ff5666d0a2014d4618dd34a0a4a8b6ae4c76aa1bd06e10cdb5b5432fa4 ->
+  `blk.6.ffn_res_query.weight`; `outq` from `attn_res.output_query` [2304],
+  offsets [506880,516096], abs 655296, sha256
+  9488a8cffe7fa33e0abdecc53ca5b52541f04a88b338cb2b87d9d4b0ec453411 ->
+  `output_res_query.weight`.
+- Live converter: `Inkling2LoopModel.filter_tensors` normalizes `model.llm.` and
+  shifts `attn_queries.i` to `layers.i+1.attention_input.query`;
+  `TensorNameMap(INKLING2_LOOP, 24).get_name(...) + ".weight"` yields the four
+  frozen names; `tensor_force_quant` returns F32 (integer 0) via the pinned
+  `_res_query.weight` rule; `modify_tensors` yields one float32 tensor of the
+  declared shape whose bytes match the real slice on the leading 1024 bytes and
+  the whole non-zero-tail test tensor. Dependency sha pins: `conversion/inkling2.py`
+  aace332cd7a8b13fe5ba69abeb59d06fef4f8166aad4232a7f2ef7ae14bdf3d7,
+  `conversion/base.py`
+  614b6c6be37ba7b4fb15dc4771de524895177da3ec74b155bc4d650ed8c7c6ef,
+  `gguf-py/gguf/constants.py`
+  f31289cf677a5125cc37cd58d87228199d5f0a124f583deb95a93fcfd79e086b,
+  `gguf-py/gguf/tensor_mapping.py`
+  c653a1993368f9967ef3788949f9e71c88b123938889d1180d13ac76b38aa463,
+  `gguf-py/gguf/lazy.py`
+  dbcf8b7376284ab2d920103657cc52c1c62e93fec3856a08a1ae638394e6a7c1.
+- Bit-exactness: `torch.frombuffer(..., dtype=torch.float32)` and an independent
+  pure-python `struct.unpack("<256f")`/`struct.pack` round-trip both reproduce
+  the original 1024 bytes for each slice with 0/1024 differing bytes and all 256
+  values finite. This is a storage-precision pass-through check, not a claim
+  about converter correctness beyond the verified names and names' byte path.
+- Fail-closed design: NO_GO sentinel before checks, atomic `os.replace` final
+  write, exact contract/summary key sets, checker sha256 pinned in the contract
+  and a second literal in tests, contract sha pinned in tests, committed summary
+  digest pinned in checker and tests, live source sha pins, static no-network and
+  no-probe-read self-checks plus an AST file-read allowlist, canonical summary
+  mandatory by default with default-off `--bootstrap`. The
+  `committed_summary_digest` check is computed against the canonical variant even
+  on `--out` runs, closing an inherited vacuous-check caveat. The
+  `modify_tensors` pass-through uses a non-zero tail and has first-byte and
+  tail-byte flip negative controls, closing an inherited tautology caveat.
+- Two Hy4 Flash subagents (implementation plus independent adversarial review:
+  0 CRITICAL/HIGH/MEDIUM; 2 LOW fixed before commit and 3 INFO caveats recorded:
+  `real_weight_slice` is an attestation rather than machine-derived provenance,
+  F32 decoder checks are storage round-trips rather than semantic validation,
+  and the doc wording no longer implies item (b) closure).
+- Local validation: canonical checker exit 0, verdict PASS, blocker empty,
+  40/40 checks, differing_bytes 0/1024 for each of the four slices;
+  byte-identical on rerun; targeted suite 51 passed plus 11 subtests; full
+  `PYTHONPATH=../loopkit/src:gguf-py python3 -m pytest -q tools/audit` 1182 passed
+  plus 58 subtests after disposable `/tmp/pytest-of-*` dirs were cleared to
+  resolve a disk quota error; loopkit fast suite 40 passed, 1 deselected; M39
+  evidence chain PASS 94/94 and M43 runtime evidence chain PASS 52/52;
+  `git diff --check` clean; all five new files ASCII-only with 0 tabs, 0 CRLF.
+  No `src/`, `common/`, `ggml/`, CMake, conversion, gguf-py, loopkit file, engine
+  rebuild, network-by-checker, Kaggle kernel, issue or PR.
+- Commands from the fork root: `PYTHONPATH=gguf-py python3
+  tools/audit/check_attn_res_query.py --root .`;
+  `PYTHONPATH=gguf-py python3 -m pytest -q
+  tools/audit/test_attn_res_query.py`;
+  `PYTHONPATH=../loopkit/src:gguf-py python3 -m pytest -q tools/audit`;
+  `PYTHONPATH=../loopkit/src python3 -m pytest -q ../loopkit/tests -m 'not kaggle'`.
+- Scope: F32 byte pass-through of the leading 1024 bytes of four real
+  attention-residual query banks, the +1 block-index shift, the `[3,2304]`
+  three-pass tail bank and force-quant F32. NOT full-checkpoint conversion
+  parity, NOT tensor or logits parity, NOT an engine run, NOT graph execution and
+  NOT timing. NO SPEED CLAIM; CycleAudit `claim<=ci_low`, `repeats>=20`,
+  `loops=3` remains mandatory for any future number. Section-3 item (b) stays
+  NO_GO_BLOCKED without a full checkpoint and an independent ModelOpt reference.
