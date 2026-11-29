@@ -1,5 +1,5 @@
 {
-  "checker_sha256": "a113ca15809a5a2a7d7c3b5edfe190ce3c65ae9d45f2838e48ba1ef5e52b5167",
+  "checker_sha256": "aed30b1aa5cab1effbb8053856ecf73db059f307d4f62de2bc16256bc2d1c303",
   "converter": {
     "class": "Inkling2LoopModel",
     "filter_method": "filter_tensors",

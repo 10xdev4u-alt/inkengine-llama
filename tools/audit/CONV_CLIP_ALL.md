@@ -23,7 +23,9 @@ Source: `model-00001-of-00001.safetensors`, header sha256
 json length 148408, header bytes 148416, data base 148416, 1244 tensors.
 The 88 slices were fetched once out of band with bounded HTTP range reads and
 embedded as base64 in `CONV_CLIP_ALL.json`. The checker makes no network call,
-opens no cached checkpoint, and decodes only embedded bytes. The prepared
+opens no cached checkpoint, and decodes only embedded bytes. The checker's
+`evidence:` INFO line records this out-of-band provenance claim from the
+contract; the checker does not verify the fetch itself. The prepared
 `conv_clip_slices.json` is not read by the checker; its name is a forbidden
 token in the checker's static self-check.
 
@@ -102,9 +104,9 @@ The checker reuses the M60 fail-closed structure:
   for provenance, BF16 decode and bit-exactness, and zero `differing_bytes`
   values are structural placeholders rather than a measurement; only the
   checks dict and exit status are authoritative. A canonical summary is
-  mandatory by default; the default-off
-  `--bootstrap` flag only writes to `--out` and authenticates no committed
-  digest.
+  mandatory by default; the default-off `--bootstrap` flag writes only to
+  `--out` and skips the committed-file presence check, but the canonical
+  summary digest is still verified.
 - For each slice: real `filter_tensors`, `TensorNameMap.get_name` with the
   M60 try-suffix tuple, strict force-quant token, real `modify_tensors` on a
   declared-shape full tensor with deterministic nonzero tail, two independent

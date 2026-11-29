@@ -3352,13 +3352,29 @@ def cca_run_check(root, out=None, bootstrap=False):
             if checks["converter_needles"] and checks["tensor_map_needles"] else
             "needles: NOT VERIFIED on this NO_GO run; converter and tensor-map pins are contract claims only"
         )
-        info.append(
-            "dependency closure: %s sha256 %s; %s sha256 %s; %s sha256 %s; %s sha256 %s"
-            % (
-                BASE_REL, BASE_SHA256, TENSOR_MAPPING_REL, TENSOR_MAPPING_SHA256,
-                CONSTANTS_REL, CONSTANTS_SHA256, LAZY_REL, LAZY_SHA256,
+        if (
+            base_sha == BASE_SHA256
+            and mapping_sha == TENSOR_MAPPING_SHA256
+            and constants_sha == CONSTANTS_SHA256
+            and lazy_sha == LAZY_SHA256
+        ):
+            info.append(
+                "dependency closure: %s sha256 %s; %s sha256 %s; %s sha256 %s; %s sha256 %s"
+                % (
+                    BASE_REL, BASE_SHA256, TENSOR_MAPPING_REL, TENSOR_MAPPING_SHA256,
+                    CONSTANTS_REL, CONSTANTS_SHA256, LAZY_REL, LAZY_SHA256,
+                )
             )
-        )
+        else:
+            info.append(
+                "dependency closure: NOT VERIFIED on this NO_GO run; measured "
+                "%s sha256 %s; %s sha256 %s; %s sha256 %s; %s sha256 %s; "
+                "declared pins are contract claims only"
+                % (
+                    BASE_REL, base_sha, TENSOR_MAPPING_REL, mapping_sha,
+                    CONSTANTS_REL, constants_sha, LAZY_REL, lazy_sha,
+                )
+            )
         info.append(
             ("transitive source pins: %d Python files under conversion/ and "
              "gguf-py/gguf/ are frozen and verified before any import; no bytecode "
@@ -3368,7 +3384,7 @@ def cca_run_check(root, out=None, bootstrap=False):
         )
         info.append(DOC_NOTE)
         info.append(CYCLE_AUDIT_REQUIRED)
-        checks["run_completed"] = True
+        checks["run_completed"] = integrity_ok
     except Exception as exc:
         info.append("exception: %s: %s" % (type(exc).__name__, exc))
 

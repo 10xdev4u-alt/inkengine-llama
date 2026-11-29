@@ -33,8 +33,8 @@ SLICE_KEYS = checker.SLICE_KEYS
 NORMAL_KEYS = [key for key in SLICE_KEYS if not key.startswith(("L11_", "L17_"))]
 BOUNDARY_KEYS = [key for key in SLICE_KEYS if key.startswith(("L11_", "L17_"))]
 EXPECTED_TOTAL_CHECKS = 297
-EXPECTED_CHECKER_SHA256 = "a113ca15809a5a2a7d7c3b5edfe190ce3c65ae9d45f2838e48ba1ef5e52b5167"
-EXPECTED_CONTRACT_SHA256 = "425ea33dcf6bf9c4805c5dfa5b741931e8591bc4213ebfdca6f8b65e03bbbf2d"
+EXPECTED_CHECKER_SHA256 = "aed30b1aa5cab1effbb8053856ecf73db059f307d4f62de2bc16256bc2d1c303"
+EXPECTED_CONTRACT_SHA256 = "831f87cda7641021b274dbda30721f1c98ec134b2e71066a39d355376f0f9d09"
 EXPECTED_SUMMARY_SHA256 = "ce7a454545d05615ac9dbe5a016e3f4dadc22ef132a336c1ded8b80f768b139f"
 EXPECTED_HEADER_SHA256 = "a154b6ce2ead7032e9c0edcdcf020bf819a35f5078a36cce90938abe4d2c5247"
 M60_LAYER6_DIGESTS = {
@@ -669,6 +669,17 @@ class ConvClipAllGateTest(unittest.TestCase):
         path = self.root / checker.CONSTANTS_REL
         path.write_text(path.read_text(encoding="utf-8") + "\n# tamper\n", encoding="utf-8")
         self.assert_no_go("constants_live_sha256", "transitive_source_pins")
+
+    def test_no_go_dependency_info_reports_measured_hashes(self):
+        path = self.root / checker.BASE_REL
+        path.write_text(path.read_text(encoding="utf-8") + "\n# tamper\n", encoding="utf-8")
+        summary = self.assert_no_go("base_live_sha256")
+        lines = [line for line in summary["info"] if line.startswith("dependency closure:")]
+        self.assertEqual(len(lines), 1)
+        self.assertIn("NOT VERIFIED", lines[0])
+        self.assertNotIn(checker.BASE_SHA256, lines[0])
+        self.assertIn(checker.BASE_REL, lines[0])
+        self.assertIs(summary["checks"]["run_completed"], False)
 
     def test_tampered_committed_summary_forces_no_go(self):
         path = self.root / checker.SUMMARY_REL
