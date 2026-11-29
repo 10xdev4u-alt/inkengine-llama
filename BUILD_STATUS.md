@@ -1887,3 +1887,106 @@ RESULTS.md for the honest numeric models.
   `claim<=ci_low`, `repeats>=20`, `loops=3` remains mandatory for any future
   number. Section-3 item (b) stays NO_GO_BLOCKED without a full checkpoint and
   an independent ModelOpt reference.
+
+## M60 - F32-forced attention helper slices on core layer 6 (2026-11-29, branch main)
+
+- Adds the next bounded slice of section-3 item (b): seven real BF16 leading
+  slices from `model.llm.layers.6.*`, where the 3-pass loop graph and the
+  union-resident MoE routing apply. PASS here means bounded converter naming,
+  force-quant selection and F32 byte pass-through only. Full section-3 item (b)
+  stays NO_GO_BLOCKED without a full checkpoint and an independent ModelOpt
+  reference; no full checkpoint, no engine run, no graph execution, no tensor or
+  logits parity, no timing and NO SPEED CLAIM.
+- Five new ASCII-only, tab-free, CRLF-free files under `tools/audit/` with sha256:
+  contract `CONV_CLIP_F32.json`
+  45fc24c13b31c962a1897b7765af2c94953d530408339d69fc57d2c384ed296c, checker
+  `check_conv_clip_f32.py`
+  31e38e8d57380cac5f57264f8f28565b3b6a4ea30acfc8becdabc0d041735b16, tests
+  `test_conv_clip_f32.py`
+  e9502c5f46df93a1edc47bdc0675a8b8b4a3dfbd8dc58f37f8b418cffb1c05e3, scope doc
+  `CONV_CLIP_F32.md`
+  158d2e028f10a292e1119ca2a40bc2bc271c8691217b62fbc96c70be29f96320, generated
+  `M60_CONV_CLIP_F32_SUMMARY.json`
+  f386dfcb94254f43af3726769d118d74281b5c0e595934427c5398298eb2bb29.
+- Evidence: seven leading BF16 slices fetched out of band from the single HF
+  safetensors, embedded as base64; raw digests dc968c79 (k_sconv, 1024 B),
+  89876a51 (q_clip, 1024 B), 40eb8018 (rel_clip, 768 B), 0f960b12 (rel_bias,
+  1024 B), f0c030b5 (v_sconv, 1024 B), adfe9a58 (attn_sconv, 1024 B) and
+  04a5edd6 (mlp_sconv, 1024 B). Checkpoint header sha256
+  a154b6ce2ead7032e9c0edcdcf020bf819a35f5078a36cce90938abe4d2c5247, header
+  len 148408, data base 148416, 1244 tensors. No network call by the checker.
+- Live converter: real `Inkling2LoopModel.filter_tensors`,
+  `TensorNameMap(INKLING2_LOOP, 24).get_name` with suffixes
+  `(".weight",".bias",".scale",".proj")`, `tensor_force_quant` at bid 6 and
+  `modify_tensors` on synthetic full tensors seeded with independently decoded
+  real BF16 values. Emitted names/shapes/force-quant:
+  `blk.6.attn_k_conv.weight` [1024,4] F32,
+  `blk.6.attn_q_clip.weight` [24,128] F32,
+  `blk.6.attn_rel_clip.weight` [24,16] F32,
+  `blk.6.attn_rel_bias.weight` [1024,16] F32 (transpose verified against the
+  full input and at column 0),
+  `blk.6.attn_v_conv.weight` [1024,4] F32,
+  `blk.6.attn_post_conv.weight` [2304,4] F32 and
+  `blk.6.ffn_post_conv.weight` [2304,4] F32 (squeeze dim 1). All seven
+  force-quant values are 0. Dependency sha pins: converter
+  aace332cd7a8b13fe5ba69abeb59d06fef4f8166aad4232a7f2ef7ae14bdf3d7, base
+  614b6c6be37ba7b4fb15dc4771de524895177da3ec74b155bc4d650ed8c7c6ef,
+  tensor_mapping c653a1993368f9967ef3788949f9e71c88b123938889d1180d13ac76b38aa463,
+  constants f31289cf677a5125cc37cd58d87228199d5f0a124f583deb95a93fcfd79e086b,
+  lazy dbcf8b7376284ab2d920103657cc52c1c62e93fec3856a08a1ae638394e6a7c1.
+- Fail-closed design: NO_GO sentinel before checks, atomic `os.replace` final
+  write, exact contract and summary top-level key sets, checker self-hash pinned
+  in the contract, committed-summary digest pin re-measured on every canonical
+  run, fourteen anchored needles (force-quant/squeeze/transpose and seven
+  tensor-map entries), static no-network and no-probe-read checks, canonical
+  summary mandatory by default and default-off `--bootstrap` explicitly labeled
+  generation-only. Independent adversarial reviews found four fail-open or
+  binding gaps, all fixed: external modules are imported only after all 13
+  integrity checks pass and verdict/summary builders are bound locally before
+  import; `transitive_source_pins` freezes the exact 148-file Python source set
+  under `conversion/` and `gguf-py/gguf/` with per-file sha256, so a tampered,
+  added or missing transitive module fails before any import; `vars(builtins)`
+  and the checker helper globals are snapshotted at startup and restored after
+  the gated import and again before final verdict assembly; `hashlib.sha256`,
+  `json.loads/dumps`, `os.replace` and the path read/write helpers are bound to
+  local callables at startup and used by all integrity and verdict code. After
+  the pin check passes, every pinned source is read once into an immutable
+  absolute-path to bytes snapshot; the converter and all transitive pinned
+  modules are compiled and executed from that snapshot by a `sys.meta_path`
+  finder that never reads disk or `.pyc` and refuses unpinned modules, closing
+  the time-of-check/time-of-use window. `summary_shape` re-derives verdict,
+  blocker and counts from the checks dict, and a final `verdict_integrity` check
+  fails closed on any mismatch. The differing-byte metric compares only
+  like-sized decoded F32 buffers, the summary stores the measured live converter
+  sha256, and the static cache-path guard pins the local `.bin` and header
+  filenames.
+- Local validation: canonical checker exit 0, verdict PASS, 52/52 checks,
+  byte-identical summary on rerun; targeted suite 74 passed plus 17 subtests;
+  full `PYTHONPATH=../loopkit/src:gguf-py python3 -m pytest -q tools/audit`
+  1378 passed plus 109 subtests with `TMPDIR` set to
+  `work-m60/tmprv` (off a full /tmp quota);
+  M39 evidence chain PASS 94/94 and M43 runtime chain PASS 52/52; twelve CLI
+  negative controls (tampered slice digest, mutated force-quant needle, wrong
+  mapped name, missing dependency, malformed contract, tampered committed
+  summary, hostile verdict-forging converter, forged converter `.pyc`, forged
+  `tensor_mapping.py` `.pyc`, unpinned `utility.py` builtins patch, unexpected
+  `.py` file under `gguf-py/gguf/`, transitive hash mismatch) each exit 1 with
+  NO_GO and overwrite a seeded stale PASS, with no hostile payload marker
+  created; canonical runs with the forged `.pyc` files present stay PASS with no
+  marker; a direct `builtins.all`/`sorted` patch cannot forge a PASS and leaves
+  builtins restored; a deterministic post-pinning converter mutation is ignored
+  by the snapshot loader, the finder refuses an unpinned module, and a
+  gate-forced-open `hashlib.sha256` patch cannot forge the committed digest;
+  `git diff --check` clean; all five new files have 0 non-ASCII bytes, 0 literal
+  tabs and 0 CRLF. No engine rebuild, no network call by the checker, no issue
+  or PR.
+- Commands from the fork root: `PYTHONPATH=../loopkit/src:gguf-py python3
+  tools/audit/check_conv_clip_f32.py --root .`; `PYTHONPATH=../loopkit/src:gguf-py
+  python3 -m pytest -q tools/audit/test_conv_clip_f32.py`;
+  `PYTHONPATH=../loopkit/src:gguf-py python3 -m pytest -q tools/audit`;
+  `git diff --check`.
+- Scope: converter naming, F32 force-quant and byte pass-through on seven
+  bounded real slices only. NOT full-checkpoint conversion parity, NOT tensor or
+  logits parity, NOT an engine run, NOT graph execution and NOT timing. NO SPEED
+  CLAIM; CycleAudit `claim<=ci_low`, `repeats>=20`, `loops=3` remains mandatory
+  for any future number.

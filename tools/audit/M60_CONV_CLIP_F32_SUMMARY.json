@@ -1,0 +1,167 @@
+{
+  "attn_sconv_f32_sha256": "68211107b004668f42c8c2053cb4fadf7a86d251c9cb0a7f606c5e06d97bfa47",
+  "base_sha256": "614b6c6be37ba7b4fb15dc4771de524895177da3ec74b155bc4d650ed8c7c6ef",
+  "blocker": "",
+  "check_counts": {
+    "failed": 0,
+    "passed": 52,
+    "total": 52
+  },
+  "checks": {
+    "attn_sconv_bit_exact": true,
+    "attn_sconv_python_bf16_digest": true,
+    "attn_sconv_torch_bf16_digest": true,
+    "base_live_sha256": true,
+    "committed_summary_authentic": true,
+    "committed_summary_digest": true,
+    "constants_live_sha256": true,
+    "contract_summary_path": true,
+    "converter_live_sha256": true,
+    "converter_needles": true,
+    "dependency_pins": true,
+    "embedded_slice_blobs": true,
+    "filtered_names_live": true,
+    "finite_values": true,
+    "force_quant_f32_live": true,
+    "frozen_checker_sha256": true,
+    "frozen_contract": true,
+    "frozen_header_provenance": true,
+    "k_sconv_bit_exact": true,
+    "k_sconv_python_bf16_digest": true,
+    "k_sconv_torch_bf16_digest": true,
+    "lazy_live_sha256": true,
+    "mapped_names_live": true,
+    "mlp_sconv_bit_exact": true,
+    "mlp_sconv_python_bf16_digest": true,
+    "mlp_sconv_torch_bf16_digest": true,
+    "modify_tensors_live": true,
+    "no_network": true,
+    "no_probe_read": true,
+    "q_clip_bit_exact": true,
+    "q_clip_python_bf16_digest": true,
+    "q_clip_torch_bf16_digest": true,
+    "rel_bias_bit_exact": true,
+    "rel_bias_python_bf16_digest": true,
+    "rel_bias_torch_bf16_digest": true,
+    "rel_clip_bit_exact": true,
+    "rel_clip_python_bf16_digest": true,
+    "rel_clip_torch_bf16_digest": true,
+    "run_completed": true,
+    "scope_flags": true,
+    "sentinel_write": true,
+    "slice_identity": true,
+    "summary_expectations": true,
+    "summary_shape": true,
+    "tensor_map_needles": true,
+    "tensor_map_pins": true,
+    "tensor_mapping_live_sha256": true,
+    "transitive_source_pins": true,
+    "v_sconv_bit_exact": true,
+    "v_sconv_python_bf16_digest": true,
+    "v_sconv_torch_bf16_digest": true,
+    "verdict_integrity": true
+  },
+  "constants_sha256": "f31289cf677a5125cc37cd58d87228199d5f0a124f583deb95a93fcfd79e086b",
+  "converter_sha256": "aace332cd7a8b13fe5ba69abeb59d06fef4f8166aad4232a7f2ef7ae14bdf3d7",
+  "cycle_audit_required": "NO SPEED CLAIM; CycleAudit claim<=ci_low repeats>=20 loops=3 remains mandatory for any future number.",
+  "description": "M60 embeds seven bounded real BF16 HF slices fetched out of band from core layer 6. The offline checker loads the real converter class, derives filtered and emitted names with filter_tensors and TensorNameMap, checks tensor_force_quant returns F32, and checks modify_tensors emits one F32 tensor per slice with the expected squeeze, transpose or no-op shape and byte-exact decoded real values. It also compares a torch bfloat16 to float32 interpretation with an independent pure-python code<<16 decoder. Scope is storage and export byte pass-through only: no full checkpoint conversion, no tensor or logits parity, no engine run, no graph execution, no timing and no speed claim.",
+  "differing_bytes": {
+    "attn_sconv": 0,
+    "k_sconv": 0,
+    "mlp_sconv": 0,
+    "q_clip": 0,
+    "rel_bias": 0,
+    "rel_clip": 0,
+    "v_sconv": 0
+  },
+  "emitted_names": {
+    "attn_sconv": "blk.6.attn_post_conv.weight",
+    "k_sconv": "blk.6.attn_k_conv.weight",
+    "mlp_sconv": "blk.6.ffn_post_conv.weight",
+    "q_clip": "blk.6.attn_q_clip.weight",
+    "rel_bias": "blk.6.attn_rel_bias.weight",
+    "rel_clip": "blk.6.attn_rel_clip.weight",
+    "v_sconv": "blk.6.attn_v_conv.weight"
+  },
+  "emitted_shapes": {
+    "attn_sconv": [
+      2304,
+      4
+    ],
+    "k_sconv": [
+      1024,
+      4
+    ],
+    "mlp_sconv": [
+      2304,
+      4
+    ],
+    "q_clip": [
+      24,
+      128
+    ],
+    "rel_bias": [
+      1024,
+      16
+    ],
+    "rel_clip": [
+      24,
+      16
+    ],
+    "v_sconv": [
+      1024,
+      4
+    ]
+  },
+  "force_quant_values": {
+    "attn_sconv": 0,
+    "k_sconv": 0,
+    "mlp_sconv": 0,
+    "q_clip": 0,
+    "rel_bias": 0,
+    "rel_clip": 0,
+    "v_sconv": 0
+  },
+  "frozen_on": "2026-11-29",
+  "full_checkpoint": false,
+  "info": [
+    "bootstrap lineage: the pinned canonical summary is first generated with --bootstrap into an output path and copied into place; default runs require it",
+    "evidence: real HF slice from https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/main/model-00001-of-00001.safetensors, header len 148408, data base 148416, sha256 a154b6ce2ead7032e9c0edcdcf020bf819a35f5078a36cce90938abe4d2c5247, 1244 tensors; checker decodes embedded bytes only, no network calls",
+    "slices: core layer 6 F32-forced attention helpers, 7 real BF16 slices; k_sconv sha256 dc968c796a580ea4ef3220505558b685818968ccebb1e93b42b9a5724dc7067f at 2070225504 -> blk.6.attn_k_conv.weight shape [1024, 4], q_clip sha256 89876a5131d2b15674c1413dfdaac7b1a4d78eb9de9b88646812a9a9c74e9f54 at 2070233696 -> blk.6.attn_q_clip.weight shape [24, 128], rel_clip sha256 40eb8018890bf65dd5ee210ae129cda9682e92da6f09c5b8ff1814501fbe28db at 2070239840 -> blk.6.attn_rel_clip.weight shape [24, 16], rel_bias sha256 0f960b12df995f228c927fc97d29c067cfee55035e3d86dd61eb28e47b65d4fc at 2070240608 -> blk.6.attn_rel_bias.weight shape [1024, 16], v_sconv sha256 f0c030b5b744cafacc5d8dd83e73f5d735fb868e0b4aae6042721f8c49ed499b at 2070273376 -> blk.6.attn_v_conv.weight shape [1024, 4], attn_sconv sha256 adfe9a5887b5125f77360863c553a0721d18e6aa46166a3d0d7e62bede34cd14 at 2109804384 -> blk.6.attn_post_conv.weight shape [2304, 4], mlp_sconv sha256 04a5edd6833f6d63b30fbb5864c183db5ebbcc28b07fa1e1b71158e902e61197 at 2115135840 -> blk.6.ffn_post_conv.weight shape [2304, 4]",
+    "BF16 decode: values per slice k_sconv 512, q_clip 512, rel_clip 384, rel_bias 512, v_sconv 512, attn_sconv 512, mlp_sconv 512; k_sconv F32 sha256 b914215955a1f867c70adb422061f3d0dc255af06db389af9ce8065f2ebffcd9, q_clip F32 sha256 c1a0d9be5740b4ffa59f01c50ba55028e3b65ebd56d853183b84e73ef05cd4d8, rel_clip F32 sha256 0e3cdf1554a4a59db9fb3399f87d4350c162c7e77b4e904b4552b66e72f9c3aa, rel_bias F32 sha256 628e6af61c666dcf1c4c05f07574df86dd750a82bd486a31510c6b617f91ce02, v_sconv F32 sha256 6920e4a85a73ca5e37bf580827bda71792dbb08b9ee3004f6d2b0800609bc28c, attn_sconv F32 sha256 68211107b004668f42c8c2053cb4fadf7a86d251c9cb0a7f606c5e06d97bfa47, mlp_sconv F32 sha256 72e81f164ef43ffa34bc98bb53d1cec5b173af5d7841d0f9baafce930df57056",
+    "bit-exact: torch bfloat16 to F32 and independent code<<16 decoder agree; differing F32 bytes k_sconv 0/2048, q_clip 0/2048, rel_clip 0/1536, rel_bias 0/2048, v_sconv 0/2048, attn_sconv 0/2048, mlp_sconv 0/2048",
+    "real converter: filter_tensors and TensorNameMap give the frozen filtered and emitted names; tensor_force_quant returns F32 (0) and modify_tensors emits one F32 tensor with squeeze, transpose or no-op shape and byte-exact decoded values for all seven slices",
+    "needles: converter source pins the name normalization, the F32 force-quant suffix set, the sconv squeeze and rel-bias transpose; the tensor map pins all seven source entries and the try-suffix tuple",
+    "dependency closure: conversion/base.py sha256 614b6c6be37ba7b4fb15dc4771de524895177da3ec74b155bc4d650ed8c7c6ef; gguf-py/gguf/tensor_mapping.py sha256 c653a1993368f9967ef3788949f9e71c88b123938889d1180d13ac76b38aa463; gguf-py/gguf/constants.py sha256 f31289cf677a5125cc37cd58d87228199d5f0a124f583deb95a93fcfd79e086b; gguf-py/gguf/lazy.py sha256 dbcf8b7376284ab2d920103657cc52c1c62e93fec3856a08a1ae638394e6a7c1",
+    "transitive source pins: 148 Python files under conversion/ and gguf-py/gguf/ are frozen and verified before any import; no bytecode cache is read or written",
+    "full section-3 item (b) remains NO_GO_BLOCKED without a full checkpoint and an independent ModelOpt reference",
+    "NO SPEED CLAIM; CycleAudit claim<=ci_low repeats>=20 loops=3 remains mandatory for any future number."
+  ],
+  "item_b": "NO_GO_BLOCKED",
+  "k_sconv_f32_sha256": "b914215955a1f867c70adb422061f3d0dc255af06db389af9ce8065f2ebffcd9",
+  "lazy_sha256": "dbcf8b7376284ab2d920103657cc52c1c62e93fec3856a08a1ae638394e6a7c1",
+  "mlp_sconv_f32_sha256": "72e81f164ef43ffa34bc98bb53d1cec5b173af5d7841d0f9baafce930df57056",
+  "no_engine_run": true,
+  "no_graph_execution": true,
+  "no_timing": true,
+  "note": "F32-forced export of seven bounded real BF16 attention helper slices on core layer 6: short convs, post convs, q/rel clips and the rel logits bias; full checkpoints, engine runs and timing excluded",
+  "q_clip_f32_sha256": "c1a0d9be5740b4ffa59f01c50ba55028e3b65ebd56d853183b84e73ef05cd4d8",
+  "real_weight_slice": true,
+  "rel_bias_f32_sha256": "628e6af61c666dcf1c4c05f07574df86dd750a82bd486a31510c6b617f91ce02",
+  "rel_clip_f32_sha256": "0e3cdf1554a4a59db9fb3399f87d4350c162c7e77b4e904b4552b66e72f9c3aa",
+  "scope": "F32-forced export of seven bounded real BF16 attention helper slices on core layer 6: short convs, post convs, q/rel clips and the rel logits bias; full checkpoints, engine runs and timing excluded",
+  "slice_digests": {
+    "attn_sconv": "adfe9a5887b5125f77360863c553a0721d18e6aa46166a3d0d7e62bede34cd14",
+    "k_sconv": "dc968c796a580ea4ef3220505558b685818968ccebb1e93b42b9a5724dc7067f",
+    "mlp_sconv": "04a5edd6833f6d63b30fbb5864c183db5ebbcc28b07fa1e1b71158e902e61197",
+    "q_clip": "89876a5131d2b15674c1413dfdaac7b1a4d78eb9de9b88646812a9a9c74e9f54",
+    "rel_bias": "0f960b12df995f228c927fc97d29c067cfee55035e3d86dd61eb28e47b65d4fc",
+    "rel_clip": "40eb8018890bf65dd5ee210ae129cda9682e92da6f09c5b8ff1814501fbe28db",
+    "v_sconv": "f0c030b5b744cafacc5d8dd83e73f5d735fb868e0b4aae6042721f8c49ed499b"
+  },
+  "speed_claim": null,
+  "summary_path": "tools/audit/M60_CONV_CLIP_F32_SUMMARY.json",
+  "tensor_mapping_sha256": "c653a1993368f9967ef3788949f9e71c88b123938889d1180d13ac76b38aa463",
+  "v_sconv_f32_sha256": "6920e4a85a73ca5e37bf580827bda71792dbb08b9ee3004f6d2b0800609bc28c",
+  "verdict": "PASS"
+}
