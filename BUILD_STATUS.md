@@ -1990,3 +1990,52 @@ RESULTS.md for the honest numeric models.
   logits parity, NOT an engine run, NOT graph execution and NOT timing. NO SPEED
   CLAIM; CycleAudit `claim<=ci_low`, `repeats>=20`, `loops=3` remains mandatory
   for any future number.
+
+## M61 - MoE router gate bit-exact gate for all 12 core loop layers (2026-11-29, branch main)
+
+- M53 verified the MoE router gate (`mlp.gate.weight` BF16-to-F32 and
+  `mlp.gate.bias` F32 identity) on layer 0 only. M61 generalizes the same
+  check to all 12 core loop layers 6..17, where union-resident MoE routing and
+  the 3-pass looped graph apply. No full checkpoint, no engine run, no Kaggle
+  kernel.
+- Real slices fetched once out of band from the HF safetensors by HTTP range
+  reads: header bytes 0-148415 sha256
+  `a154b6ce2ead7032e9c0edcdcf020bf819a35f5078a36cce90938abe4d2c5247`
+  (148416 B, header_len 148408, data_base 148416, 1244 tensors). For each layer
+  6..17, the leading 1024 B (512 BF16 values) of
+  `model.llm.layers.N.mlp.gate.weight` [128,2304] and all 512 B (128 F32 values)
+  of `model.llm.layers.N.mlp.gate.bias` [128] were embedded as base64: 24 blobs,
+  24576 weight bytes and 6144 bias bytes.
+- Five new ASCII tab-free CRLF-free tools/audit files sha256:
+  `ROUTER_GATE_ALL.json` `6ee0fe534276d544f51356d1f6c3cc11506133d2c868ae413a76b0a2b8196ddd`,
+  `check_router_gate_all.py` `da6649b1064b45db38135ff61e3eae8c974ac310d70ac121704a379391f1a9ec`,
+  `test_router_gate_all.py` `1d9a444cf3c1049d3fbce6e3414a26efcf38e199db4b73ac4a1481d282170c78`,
+  `ROUTER_GATE_ALL.md` `14d9a2fdd34662d5ed2abc9ec5e9d8b7763f8af2ff964ec72ef8ca594d761437`,
+  `M61_ROUTER_GATE_ALL_SUMMARY.json` `299acb5ec582a92a3c8af3cd03c6ced558c9c5bf339ccb4aa1b214d770777450`.
+- Live converter path per layer: `filter_tensors`, `TensorNameMap`/base
+  `map_tensor_name` giving `blk.N.ffn_gate_inp.weight` and
+  `blk.N.exp_probs_b.bias`, strict `_tensor_requires_f32`, strict F32-enum
+  `tensor_force_quant` for gate.weight with `_fp8_e4m3_preserved` set to the
+  source tensor, and `modify_tensors` byte pass-through. torch
+  `bfloat16.float()` and an independent pure-python `code<<16` decoder agree on
+  all 12 layers: 0/24576 differing weight bytes and 0/6144 differing bias
+  bytes, 6144/6144 BF16 roundtrip values.
+- Two Hy4 Flash subagents (implementation plus independent adversarial review)
+  and a re-review: the first review found 1 CRITICAL poisoned-`.pyc` fail-open,
+  1 MEDIUM bool-as-F32 sub-check and 1 LOW module-alias hash binding; all were
+  fixed before commit by executing only the pre-hashed source bytes in a fresh
+  module with pin verification before import and a private pycache prefix,
+  strict F32 identity with bool/int rejection, and locally bound callables.
+  Re-review found all prior findings resolved and no new CRITICAL/HIGH/MEDIUM.
+  Forged `inkling2.pyc` and `base.pyc` with matching headers, a tampered blob,
+  a tampered dependency and a tampered summary all fail closed; the forged pyc
+  was confirmed non-vacuous against a stock `exec_module` loader.
+- Verification: canonical checker exit 0 PASS 36/36, blocker empty, byte-stable
+  on rerun; targeted pytest 53 passed plus 4 subtests; full `tools/audit`
+  1431 passed plus 113 subtests; loopkit fast 40 passed 1 deselected; M39 chain
+  PASS 94/94 and M43 chain PASS 52/52; `git diff --check` clean.
+- Scope: bounded router precision and name routing only. NOT full-checkpoint
+  conversion parity, NOT tensor or logits parity, no engine run, no graph
+  execution and no timing. NO SPEED CLAIM; CycleAudit `claim<=ci_low`,
+  `repeats>=20`, `loops=3` remains mandatory for any future number. Section-3
+  item (b) stays NO_GO_BLOCKED. No issue or PR filed.

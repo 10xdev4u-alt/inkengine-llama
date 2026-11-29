@@ -1,0 +1,899 @@
+{
+  "bias_slice_bytes": 512,
+  "checker_sha256": "da6649b1064b45db38135ff61e3eae8c974ac310d70ac121704a379391f1a9ec",
+  "converter": {
+    "class": "Inkling2LoopModel",
+    "f32_method": "_tensor_requires_f32",
+    "filter_method": "filter_tensors",
+    "force_quant_method": "tensor_force_quant",
+    "modify_method": "modify_tensors",
+    "name_map_method": "map_tensor_name",
+    "needles": [
+      "name = name.replace(\"model.language_model.\", \"model.\").replace(\"model.llm.\", \"model.\")",
+      "name = name.replace(\"mlp.gate.bias\", \"mlp.gate.e_score_correction_bias\")",
+      "suffix = \".bias\" if name.endswith(\".e_score_correction_bias\") else \".weight\"",
+      "gguf.MODEL_TENSOR.FFN_GATE_INP,",
+      "return n_dims <= 1 or new_name.endswith(\"_norm.weight\") or ("
+    ],
+    "path": "conversion/inkling2.py",
+    "sha256": "aace332cd7a8b13fe5ba69abeb59d06fef4f8166aad4232a7f2ef7ae14bdf3d7"
+  },
+  "cycle_audit_required": "NO SPEED CLAIM; CycleAudit claim<=ci_low repeats>=20 loops=3 remains mandatory for any future number.",
+  "dependencies": {
+    "conversion_base": {
+      "path": "conversion/base.py",
+      "sha256": "614b6c6be37ba7b4fb15dc4771de524895177da3ec74b155bc4d650ed8c7c6ef"
+    },
+    "gguf_constants": {
+      "path": "gguf-py/gguf/constants.py",
+      "sha256": "f31289cf677a5125cc37cd58d87228199d5f0a124f583deb95a93fcfd79e086b"
+    },
+    "gguf_lazy": {
+      "path": "gguf-py/gguf/lazy.py",
+      "sha256": "dbcf8b7376284ab2d920103657cc52c1c62e93fec3856a08a1ae638394e6a7c1"
+    },
+    "gguf_tensor_mapping": {
+      "path": "gguf-py/gguf/tensor_mapping.py",
+      "sha256": "c653a1993368f9967ef3788949f9e71c88b123938889d1180d13ac76b38aa463"
+    }
+  },
+  "description": "M61 embeds 24 bounded real HF router slices fetched out of band: gate.weight (512 BF16 values) and gate.bias (128 F32 values) for each core loop layer 6..17. The offline checker builds a minimal converter instance, derives mapped names with filter_tensors, TensorNameMap, map_tensor_name and modify_tensors, checks _tensor_requires_f32 and tensor_force_quant with bid set to the real layer, and compares torch bfloat16.float() with an independent pure-python BF16 code shift. All finite/differing/roundtrip outcomes are aggregated with AND across all 12 layers. Scope is router storage precision, name routing and F32 emission only: no full checkpoint conversion, no tensor or logits parity, no engine run, no graph execution, no timing and no speed claim. M53 verified layer 0 only.",
+  "doc_note": "full section-3 item (b) remains NO_GO_BLOCKED without a full checkpoint and an independent ModelOpt reference; M53 verified layer 0 only, M61 generalizes the router-gate check to all 12 core loop layers 6..17",
+  "frozen_on": "2026-11-29",
+  "header": {
+    "bytes": 148416,
+    "data_base": 148416,
+    "header_len": 148408,
+    "sha256": "a154b6ce2ead7032e9c0edcdcf020bf819a35f5078a36cce90938abe4d2c5247",
+    "tensor_count": 1244
+  },
+  "layer_end": 17,
+  "layer_start": 6,
+  "layers": {
+    "10": {
+      "bias": {
+        "absolute_start": 668632,
+        "base64": "n4rIPN3UgbuuqT09fkzpux4RvT2CGIE9siQAPb6uBT3/JAG+7ef3PH5XOT1aQlC9TCyivQLzqz3qt9C93j+APUi9mz1KAqU8nAFMvZClZL12hI69IiRjPQdkZz3gGk48oseHPEhs27w4LnU8mqLHOmHEPz0I1ci9YGLpvSBzbjyH5km9JXg3vRTInz3LhoS9Wu1XO7D49jzAFpw8TqvmPIymbTxaUIU91k0+PSns/7tds0I9sPcYPddagDxKJaa7+leTPVzB/jxyUHk98VqIPfJ04zsuCv08ZbEpPbITWb0ePac6+vYuPessEj2MwBe8AV+ePLw3Gr1GVI+8cmr2PBJzzT2+M6q8eFhZPbwbDj2I2Zw8uOIgvIJ+njwNcAS9kEiGPeSecjs85Us9olQOPY1dED1wD2k8DsEgPdYkhT3gdQs8otK5vGpqHz0SFII8wK44PUfTt7tJ2VU89tsevXimIr1SYYI8UNjQvVpz1Txe/Re9wiPIPPhEfD0e3R09lFCJPI4pqT2JQwy++vrCvfAVOD0FGkU9/G60vIWAXz1omqA9fpCDPATwUT2qXTs9IDw0PUzmor0wRtQ7vI8qvopE5ry/BSM9amS7vevsCz3JH6E73m7mPKY7eD2yOvE8EZgFPLzgYb3eB0S88cUBu5xARz2kZaK8civrPJD1Or0=",
+        "base_map_name": "blk.10.exp_probs_b",
+        "col_slice": null,
+        "data_offsets": [
+          520216,
+          520728
+        ],
+        "dtype": "F32",
+        "f32_bytes": 512,
+        "f32_rule": "F32 identity",
+        "f32_sha256": "b6fba2b3c70eee9fedf290007ad845bdccf418f03fc9b4c4b96e38dfa4ec5bf1",
+        "filtered_tensor": "model.layers.10.mlp.gate.e_score_correction_bias",
+        "mapped_name": "blk.10.exp_probs_b.bias",
+        "n_dims": 1,
+        "row_slice": null,
+        "shape": [
+          128
+        ],
+        "slice_bytes": 512,
+        "slice_sha256": "b6fba2b3c70eee9fedf290007ad845bdccf418f03fc9b4c4b96e38dfa4ec5bf1",
+        "source_tensor": "model.llm.layers.10.mlp.gate.bias",
+        "tensor_map_name": "blk.10.exp_probs_b"
+      },
+      "weight": {
+        "absolute_start": 1094998368,
+        "base64": "wzwbvTA7Rb29PGy8/zuWOya9qTwbO0o86LwPvPi8p7zQuxc7yzsivTO85TwHPfm78rxXvM+8OTogPQA9Bb0oPEA85LzCvPC8rDwOPdG7DjuPvF88orqdPNw7JTwwPGW9hrwivfA7LzxwOyU9Kb3hPIe8+jz3uw+9AT2/PKS8ET1QvJs7P72ZPGY8sDt+vMo8HzswPKi8PDwnvAI9kTwEO8Y76byHu5w8hTujOzK8ezw/PHS8CjxfusG8mTkrvIW74bteO2W8zTw6O+S7hzz2O4q8BTwRPIe8K720PHS7jryavMY8Ej2EvEg9wrxbvHA8+DxGO248hDsHPRw8sDvNOr47QL3mvCK8ILrxPEm9wTxUvB48M7vlPEg9pbynvIu7qjwrvI28Cj2ZOgO8p7s8PFs7fzxkvUM8RTwCPbM6mrz0PAg8BzvYvAa8XLmJvMS7IbzIu0o8i7y8vG08zzw2PMe8ATzPOnW8QTwDveu8j7yJPNg8+Dv3uzW6PDwPPOq8ObkEvUA8cTznPM08jTwtPLq8xbzcugM8oTwBvB48trkcPCA7CLpEPCU9ALy1vK07FrvXPHw8hzzhPAG8kjuCPCM9orwnPQS6yDyZPGS8uLumPBg8QLwnPDC82TzUu7C80TssPRI9nbs6OhE95jxRu5q9Qr1kPIm8RLu7OrM8gTzgvA298zyCuiA9V7xgPDi8I714PYe8LDxguxo9hbpDOoO8JzoZvAm7VrzQuys8Az0JvMi8mLsFvJI8IzwcPBu8uzvFu6S6rDx4Oxs9EjxGvSk8qDtUOgG8krz/vNI80DtUPNy8QruEPCi9VLwmu068tbw+PEI88jyOO+A8ZLuwu+85L7zcvAO8ljuLPLi8WLvRvFu9LDypu7u81zyAPYg5ujycvIe8AbzlO8O7Hrw0vEi8KDyDvDM9vzuaO8G8Gj2DPFo7mrwpO7A6Oz1QPAo6oLtjveC8RTzNvAm8PrsFPH88mzwyPBI8bLwJPSe9A7y8PNA7Nr0XPfy8vLyRu8Y7KLqcPDg8hTyWOz09DzxGO/E8jrutOug7ND2dPFG7BL34O1+7OTyoPJ88yzvNOz+8rDzeO2A8SDw8vY68Hry+PDu8FL1rOvc7AT2ku/08dburuyW8irzzvDe81LzpO4I6trpGvAY9pbsmvIK8Db0FPcW6fjxkPKw83jzvO4W8ArsPPHI86zpuPCc8kDyevBo8+Ty8vGQ7TzqKvME8dbz/PNs8trsAPZg6djyFPJ08RLs9Pe88e7wmPK05xDv+ux+9E7y+PAE7D7ycPBS8/jusPMq7IjwxvOS8wrrEO6G8ODzvPBe70LwWvKW87zwfPEG8Hzzfuww9bbrCvKc8+LwuPA==",
+        "base_map_name": "blk.10.ffn_gate_inp.weight",
+        "col_slice": [
+          0,
+          512,
+          1
+        ],
+        "data_offsets": [
+          1094849952,
+          1095439776
+        ],
+        "dtype": "BF16",
+        "f32_bytes": 2048,
+        "f32_rule": "BF16 code << 16",
+        "f32_sha256": "aa5f2989aebb8348679240b19a8b0eccc17b031b14cf841aa0282efed0771e66",
+        "filtered_tensor": "model.layers.10.mlp.gate.weight",
+        "mapped_name": "blk.10.ffn_gate_inp.weight",
+        "n_dims": 2,
+        "row_slice": [
+          0,
+          1,
+          1
+        ],
+        "shape": [
+          128,
+          2304
+        ],
+        "slice_bytes": 1024,
+        "slice_sha256": "e30ffc8d3342a6a4227fe30607fd0ab9463d595d6e9bbc276d274880aa77bb69",
+        "source_tensor": "model.llm.layers.10.mlp.gate.weight",
+        "tensor_map_name": null
+      }
+    },
+    "11": {
+      "bias": {
+        "absolute_start": 670176,
+        "base64": "jfaIvHI5Wzww4Vc9sxXhvLkK/LvyebM8iMpyPS54l71cpqU7k69AvZxBFT3sFPc8elBkPQzSiTzQ2t28zKEqvWplYTxKaje9Mk6LPH6vIT3mANY8OuG/PGf/BbrkLEg9jFvBPAILED2IoHU4ToeBPa5IQb2m9Ua9NRE2PdqRbD1+/Fg91gygvdY6trxf+Co9mPRWPSIScj24ygY87Fc9PaKQFb6YpdS76vUCPfwTDzwEDmu9OK3mu3R5w76UJ648DvbwPBrzcj3sTDG914V9vth7/7yAYW872DwfPKwDkT1+1/y9exlmvgFuRr0QW2A93h89Pb6wkr2yCdY8Wo1LPRCcWz0Ieto8NHyUOxISTzwXz4k9BVcqvZBbE70mAt+9UgOSPJZqrTy2xh89OEqwvmYQC7z+aTE9kMzZO/42ZD3S5CM9wnoyPaAVLz2MH0O9dwrbvBWY9zx60049volOvSeySb2MJcK7t1VOvSndBD3QHUS9jqUWPYH9RT3wAyg9v1fCvSiSEj2Mfwq9tOIGPSgVXD04K1y7DLkbPYwxiDxcBjQ9oLxhvK3NVz3sn1M9QailvBBxTD0CqzW9LhSXO+JyFT1eFaa8VJeuvFTfTb1o05g8tMEPvZ6SqDzsJQ49+NT7vIweTz0uw2Y9rgSJvcqXXb2aVEq9HgQFPR7ZLL4=",
+        "base_map_name": "blk.11.exp_probs_b",
+        "col_slice": null,
+        "data_offsets": [
+          521760,
+          522272
+        ],
+        "dtype": "F32",
+        "f32_bytes": 512,
+        "f32_rule": "F32 identity",
+        "f32_sha256": "c017bf6e78a9b4555c977f34c802eda46224da8d76eb00d40ae11c3a8647bfcc",
+        "filtered_tensor": "model.layers.11.mlp.gate.e_score_correction_bias",
+        "mapped_name": "blk.11.exp_probs_b.bias",
+        "n_dims": 1,
+        "row_slice": null,
+        "shape": [
+          128
+        ],
+        "slice_bytes": 512,
+        "slice_sha256": "c017bf6e78a9b4555c977f34c802eda46224da8d76eb00d40ae11c3a8647bfcc",
+        "source_tensor": "model.llm.layers.11.mlp.gate.bias",
+        "tensor_map_name": "blk.11.exp_probs_b"
+      },
+      "weight": {
+        "absolute_start": 1154488416,
+        "base64": "X7zbPK07NjxrPK47gLyGum26b7wUvO68Ij0evSu9Aj3+PBi9ODxTu8q8EbsnvFU897pAO048h7yQPMm7frt8u1u7FbxSvJ67PLyNPLm8hLqBPDg9gzrGvJu8bDsGPC+9OLtDvYk8hbxDvCO9/zkBvbu7GT0gPYc8BT1FPKG8zDwBPQ08CDx0PIg9G72RvJu8prynu6g8T7zNOw88mDvIPAG9ZLt1vCe8NzxtPdY85jz4O9S8iTyIOwo7qLyYvMm73LxJPG+88LsNPEs9NDwUvMa8oLq4PCS9eTw4vF+8TzwGvG482DwZvaM7Szyiuja7sbyhO0S8szxqPP48t7wXPBu8ZTzJPIM8nzuUPMU5DzysOpM8Qbv0PN48UrzDPJq8orkDPLS8L7wHPJ28RTuWvGu8xzz4vKU88Lz+O+G8azuBvDM8Sr2xvOY76LoaPOQ8rLy9PCW7cjsOvCg8uLzOvCI8GD0aPKg6Hr3rPDo8rbzKu/S8X7vgOgi85DvNPBU76LtevFY88zz3PEQ9VD27PLo8v7xoPc08oju+O3y8hjuaPMQ8d7whOzA7IzvEvAk7iDwWPYy83DzvuqI85bpVPNY8kjoTPKq7w7wEuVU8QLwGPak7XjwjPck6mLwIvC69izzyOko9VryQPPc7hjykvAk8KDuKvA29B73tPD89obrAvO47Ojz6PEY9jbwePJs7E70Eu+o7tTy+vJ68VbxVPOE8hTzcvMs7BjwqPJy7ojxdPIm7pTwIPBQ8MTwyPVC8frrjvOm7Izwavdm8BzwqvGQ8xzwDvHA8mTy/u+A7Fzz7Ow47Jr2DOu07ybxiu668Br0XvWy83LyjvAC9J7xiuxa9UTusO5K8T7xzvCe8hbwUvMe8Ab3APIm7PzwVum49gzu0PJs8sbohOeO69bsDPV+80zvuvP88ALwQPGC7Kzy9O3m7lbtAuwe8qrsWPdE797uHOhY7kjzavJ27qTtHu127Grwqvew6qjwSPD288TtUO4m8M72SvFu97TulvAG9pjwYvZC7LL0uvM881bzEvKW8HL3hvAi71DtgPDe9/DovvBE8rbx6uxW8RLxZuwo80byuu/I83jn+u5E8q72dO9u7vzubvD89rDw9u5m8fbyru++8czyau0m86zwNvCw8Vbveu+M8ZLyUvOS8vTxEOmI8SjwSPBs7LLxEPAu97TyKPJ88mTytuta7jLzmvEM9tryjPBS8Pz3RvBm9Y7yluyA8qjyeO7u38LsMvJu8LjyyPAK7gbySPNA7zDsmvO+877vdu1u7O7xxPJI7fjwdPY887TsUPVC8e7xpvAe8oLuVPIw81ryaOgS8fTzNO/88OL0bPMu5XLvvO9W6tzxTvA==",
+        "base_map_name": "blk.11.ffn_gate_inp.weight",
+        "col_slice": [
+          0,
+          512,
+          1
+        ],
+        "data_offsets": [
+          1154340000,
+          1154929824
+        ],
+        "dtype": "BF16",
+        "f32_bytes": 2048,
+        "f32_rule": "BF16 code << 16",
+        "f32_sha256": "d164095cd6c2136f1c85ec20a9c2617a3e2a641751098dba1394f3cd613614ad",
+        "filtered_tensor": "model.layers.11.mlp.gate.weight",
+        "mapped_name": "blk.11.ffn_gate_inp.weight",
+        "n_dims": 2,
+        "row_slice": [
+          0,
+          1,
+          1
+        ],
+        "shape": [
+          128,
+          2304
+        ],
+        "slice_bytes": 1024,
+        "slice_sha256": "b7e88cc74b8ddae97f2043f357a8dcedc87074f364cdbe22c84047ecae6db246",
+        "source_tensor": "model.llm.layers.11.mlp.gate.weight",
+        "tensor_map_name": null
+      }
+    },
+    "12": {
+      "bias": {
+        "absolute_start": 671720,
+        "base64": "BDWTvUws9zzKSCa9YsT2PBxCqjw+SEE9vuTnvGv2AD1ss0A8ft74PK4I3r3o6ci9+bT6vOiQ/Lwjqle8flfJvV50Ej2vc8K9cuUSvtKAKrzUcXo7OAWlPKD/qDx6G5+96h6WPVNyCj2EVOw8/o4fPYr54L3A32I9M5WePfN9Xr2LnAI92Hc1PUP6LD1yH5M9SFIfvuIY4ryWtqO9pDESu2gvrT3i+Wk9zMKAPYq3oTwMA3I9kuv2POOXibtGpQS+OrUiPRQ22Due1GI9KUdJPTiHGT3maog9OHQUPaeHyL3HBPE8QNw2PYtiWT3UTyw95NBGPShpT73RToY9aBWAvEptcz04cOG8LHlHvQIXTr2+5zY9qMd6vWr/g70PuY+9DSAFPTx/tbuqIgS9xJNpvA0FeD2aEU89fU0qvifkPD25lj88MlcCvbjYNrwS+z+9DDuju0SDnT1S1W890L53PZKbbD2M62W9WgxOvObOwb10ikw9lBFHPYoFo73sJm+9nRgQOy+LZryCVQq9ko8ovQAlor08Ub69WT07Pd68wjwWuOm9/y3oO/DWkb2WZ4e9yzBOu/FpKLw2OOC9jr2xPEKrsry3WYG9JvwOPZylFT1wCRc9kWaTvSOlAz3awi48SF5APfC6ATzOMg69BkjvPL1TijqqM1m9Zi4MPTFqWb4=",
+        "base_map_name": "blk.12.exp_probs_b",
+        "col_slice": null,
+        "data_offsets": [
+          523304,
+          523816
+        ],
+        "dtype": "F32",
+        "f32_bytes": 512,
+        "f32_rule": "F32 identity",
+        "f32_sha256": "0d128be78a9752f19908a431d5b012c3f0e78d4e2722c93a189f85e7ba9f2775",
+        "filtered_tensor": "model.layers.12.mlp.gate.e_score_correction_bias",
+        "mapped_name": "blk.12.exp_probs_b.bias",
+        "n_dims": 1,
+        "row_slice": null,
+        "shape": [
+          128
+        ],
+        "slice_bytes": 512,
+        "slice_sha256": "0d128be78a9752f19908a431d5b012c3f0e78d4e2722c93a189f85e7ba9f2775",
+        "source_tensor": "model.llm.layers.12.mlp.gate.bias",
+        "tensor_map_name": "blk.12.exp_probs_b"
+      },
+      "weight": {
+        "absolute_start": 1213692768,
+        "base64": "HDylPNy6qDzSvMY7Db37vLK7zjwCO528Hz1XO/88ZTx2vOG7vTvnvIo6Cjx/O+087TyvO1Y8rryxPGI8Eb2bu/M8RzwNPAG8HT3IPEe87DwZvBk9V7sQPAq89DuSPP26R7y2uw68bDy1vGO6+Lymu9S8a7xFuxi9aD3uPPu8FD0CPQK8/bs1PCs9jjkEvFI8czztvN+8oTzdOzk7Gb0zPFM8vzvxPN47Tjl1vGK8RDoJvNC8ET3vPCG8njwGPaK8ubwRPC28Czuqu7k8Dr3KvKW7ojwsPSo8aTqEvKy8ATw3PEe89DygvGc72buOvJm8ubypvAQ8cLucPM677DxLO3e8WzyLPAi7NDuhu7G8ajyoPA08EryZPMQ8Gb0MvPa7MrtRPPo7y7xEO8E8sLwfPAw8gjwMvYu9Fb0Bu188xrsgunG89juEvBU9nTzTvIy8xTxhvKs83zuouma6A72ZPJ28QTzpvMa7JLwjPb88w7sFPQE9urvvui48NLy5PKA7e7uWvAO8eD0kPZ08RjtsvLI8vjwfO9M6s7vFOpO8+7vcugI86TwsPVI8hbwYvC+88LpQPL28WrwTPSA7gzypvO07LrsiPOa8irzKOwK9FTuPPKw7fDzbuiC4iTzbu1S90jwJPJQ8czyMvG47GT1YvFQ6dDwUvEe7tzxCPVU8M72MuhS8s7w5vC89RDypO3I8jLzYu+i7A7ygugS9H7yHPB88UTvSPCe82rt+vBO8FL26PKK8iDv/PIc8BT0XvR67cDydOym8Ez0zPDK7ajzCu5W8pTsoPVg8ODz/vAa8lrybPFo7BjwSvYu8JjyIvOS8hLxZPIm8FDz3vIy8grwyOwc9GTwjvYO827v1uyo8pDxPOyW887z9PAK8lrzUOyM9cDzAvHa8mjyvvKs8frzLPIS86Tuju+q7tTyGPAy9ArzJPBi8ybshvNm7UjxAPae8o7sMvaG7kzwcPOu7qTwGPOA8jTyYu7w6mDtePPA7I72Uu768Nb2/PCa9o7wZPcA5gTy4uhM9uLpVvFG88Tn6PH27xbvpO088CzxQvcy8gzzYO6y8DLy3vJY667squ5E8gbxxvEG8QTwxPWe85DvyO246nzuhvEy8NruQvHI7D7wdPQG8SDyGvHK8oDzSuto87jxgvIM8mrtEPFo7ITv7vAc9gzxnu9G7ujx2vFw5nbzLPIY8w7zbPDm7djzjOs+8zzwRvLg7UT3/vCc8pDy/vP+7x7zIPKG8LD3avOm7s7ySO8Y7Cb0jPCM8lrwsvKo6bLxzvEk8uLs4PAc8ozzuO9e6tzyBPBu9BDwSOyW85Lw5u4q8BzpOvMM8XLt4O408s7oVvJQ8/juAvIs7XrxDuw==",
+        "base_map_name": "blk.12.ffn_gate_inp.weight",
+        "col_slice": [
+          0,
+          512,
+          1
+        ],
+        "data_offsets": [
+          1213544352,
+          1214134176
+        ],
+        "dtype": "BF16",
+        "f32_bytes": 2048,
+        "f32_rule": "BF16 code << 16",
+        "f32_sha256": "15627806da910b48afc29d8270ae4af852e1892db91dc56fa2b18159cc7d959d",
+        "filtered_tensor": "model.layers.12.mlp.gate.weight",
+        "mapped_name": "blk.12.ffn_gate_inp.weight",
+        "n_dims": 2,
+        "row_slice": [
+          0,
+          1,
+          1
+        ],
+        "shape": [
+          128,
+          2304
+        ],
+        "slice_bytes": 1024,
+        "slice_sha256": "715eed7813a95ba55b38a49e0dfb84af2aa12d3dce112d5a1bd7c3c6c0d42d71",
+        "source_tensor": "model.llm.layers.12.mlp.gate.weight",
+        "tensor_map_name": null
+      }
+    },
+    "13": {
+      "bias": {
+        "absolute_start": 673264,
+        "base64": "ElLFvbtkZjwM4eC8ejNdu/JtGzooBtC955CFPC9oa7xcBB+9Gm0uvYz1kDyo2588TJE2vQagybvNhrk7nBQlvVhUf7u5HNw8VHMDvoSeNT09jUO9GnSWPCKB8jyoCrc6pNHTPJBLdD3H6fo8+QzDvd655b0sjqk8QoHDu8A4ory+1Ju83i2fPFMuDrs8das7YnQ8PAfgET0rUYO9Fax5vWwyib0pog89LWGMvKCFv7yhWAk8JAEKvuVh1r1bqLO8vMBGPRiaHT3sype9ucOfPARiszxIS7m8Lt1XvZYpB71/8Ks8ul/ovFqy6byvLCE6MnwWPdFgab2iRUQ8tTjrPLTJyjz6Gpq98QKJvV2QJT0yIp29Ug7iPFrkBD1/ELK9Dw6JPDXZIz3Gcqe8zLwtvecOJL0ofNG9/OOOvSZkUz3zBtk7XN/uvY/nPbycinW8rnQBPX2PUzwXn748eQ06PY5Aub2B5v88TbrJvawEo7uARrW99TZbPafqnLw27fY7jZCwvJs4cL1EH/y9eOUjvNS9bD0GYok8WrsqPKaM1TzRQLI8BmFkPCjjcLx/VNC8eTiNu1TLVDuquYA9XsXMvdBu2TtkDDw9SIsYvmjzaL1oKl67rQ+mvSHxCD1BQZa71oU2vSL+4DwiZYe9bksZPMReYL32dzo9lJNDPSzglr0=",
+        "base_map_name": "blk.13.exp_probs_b",
+        "col_slice": null,
+        "data_offsets": [
+          524848,
+          525360
+        ],
+        "dtype": "F32",
+        "f32_bytes": 512,
+        "f32_rule": "F32 identity",
+        "f32_sha256": "4c2f0f6dc0c1ecf61baa0dcd037689609ae66ec14247e74bea1bb430137c713d",
+        "filtered_tensor": "model.layers.13.mlp.gate.e_score_correction_bias",
+        "mapped_name": "blk.13.exp_probs_b.bias",
+        "n_dims": 1,
+        "row_slice": null,
+        "shape": [
+          128
+        ],
+        "slice_bytes": 512,
+        "slice_sha256": "4c2f0f6dc0c1ecf61baa0dcd037689609ae66ec14247e74bea1bb430137c713d",
+        "source_tensor": "model.llm.layers.13.mlp.gate.bias",
+        "tensor_map_name": "blk.13.exp_probs_b"
+      },
+      "weight": {
+        "absolute_start": 1272887904,
+        "base64": "tLyRO8E7Nrx7vJm7LTsmvMa8xDzMPA+6CD0XvM27hrwVPRk8JDpgvBA9nzzbO0C8wbyJPGC7mzpIO9c797wqvMA8HTyTu4g8dTshPfY7DrgSOuc8nDwgPM+8dLwoPLE20TygvHa8ojzmvIa8Z7zcPNG8SzxGPH+6srusO668Kj0RPK28cjsmvKA8z7wuvRq7hDybvNY8/TueO4Q8+7kQPZg8CD3Muw49vrwpPMe6kjwLPTu83zzAvNM7tjySPBE8rLyqPOS6XjxSu4E7Ej3wO609NT18PF88pLyQPP27QjyyPIc6ijz1vAo9iDsJvaK72bz6PNw8OrupPPk7AbdXPeg6tzy3POe80rsPPAO9STw+uwQ8aztgPaU827ydPM28Jbz6uyu87LvMPIW8rbwQNog8GT2GvEy7tbwutwi7NTplvGK8kzttvPQ8hjurvOM7uzv/vDe8vDzlPCA9XDkdvGq9wDwUu6A8FDuQPH26mTwVPYe8xrzQPO88OzyhPAS9zLzeu6A7Ez27O1A8YzwrvOM8vbxhO/G8jTxsvXu7LjzpPO28Hbq9PDm8vzznvE48eTygPJo62LtLPPK72zuwPPW8Lb0ZPJq7rjwMuv27MrwDPWc8lrwRO5k7mjkqvS29ZjolO6M8VrsvvMW8Drx0vJ+8N7wePSQ7TDsgPG48M7x7ugK9TzzCPOQ8gbwQPBs8g7yWPLq8lzvuu008DTstuxo9UTu1vBW84LzzvJy8DTvrPBq9fTvZPAg8obwePEW90ju8vNU8Aj0Mvao7gTxdvKI8KTxqPZe8I7oKPbc8gLzqOg281TsfvWC8RLwDvLG8RrwLvMm8wDsmvZW42rwbu327JDuCvNC8ETwfPaI4L7xQuxK9tzmBO9k6yLvLOoq7gDy0PFY8yrr/vIu8wbzXOxS8ELwBuwo9p7xvuj27xLoZPIa8MDrSPG889Tv8O328tDxNvZ68a72SvIQ8FT22PLo8dLyFvPu7kztfvRK8p7wgPI885rtlvPC8czw8Oy08KbuzvAI7ozsPvLk8Cb2KPAk93zz/vAe8Ej0WvRq8bTxUu1w8Mbznuhk9pbx0PM875rsMvfQ4QD2svKW70bwgPMs6Vzx4ugA9ADyNPHu7gLtXvLm8nrtdvMW86DtYu0I9Hz0gu2w8PTxdO4a59Tx9vLA8aTuiPLe8NLq7ugm9y7zbPD49zDvPPM+7MDxmOzw7QjwxPFQ8Ej3VvGs6W7tkPD48zLvIuv086zyBO0i85bwovGo7wDxKup68lLxevQG80LsUPVW8BT0MPfS7ET34u1E8ADvzvDi90rtEvKC7DztIPAu7VLpiugC64bqIvB+8YbwZvYq8fbvevEA6Eb3NOw==",
+        "base_map_name": "blk.13.ffn_gate_inp.weight",
+        "col_slice": [
+          0,
+          512,
+          1
+        ],
+        "data_offsets": [
+          1272739488,
+          1273329312
+        ],
+        "dtype": "BF16",
+        "f32_bytes": 2048,
+        "f32_rule": "BF16 code << 16",
+        "f32_sha256": "091943884afba3d3c6a028a6e866392b835b285521e4a8710b3fdef3915455e1",
+        "filtered_tensor": "model.layers.13.mlp.gate.weight",
+        "mapped_name": "blk.13.ffn_gate_inp.weight",
+        "n_dims": 2,
+        "row_slice": [
+          0,
+          1,
+          1
+        ],
+        "shape": [
+          128,
+          2304
+        ],
+        "slice_bytes": 1024,
+        "slice_sha256": "535c66fb4769401e39977fb4e0470c07cb16c651b6fcbb4f0779ad649c813c0a",
+        "source_tensor": "model.llm.layers.13.mlp.gate.weight",
+        "tensor_map_name": null
+      }
+    },
+    "14": {
+      "bias": {
+        "absolute_start": 674808,
+        "base64": "VC2zvbRa2L3yPi68puP3O6g5Zr0mDm89PuujvKjbfrwun+S9uvGAPMlBXLxMNqC9QpDDPIllkr2yMMQ8pG0HPXOu9rwUP3I8Ox2WPHQW6b3uhPO8WBC5PI5MkDyaoCq9nesAve/sfzv8OYq9OKKkPEzfVTxOehi83brlOoK4szzXdQa91T8PvmGp3Dz6yDm9Akbnvej4e7yKHRE9mRYiPIYmGL6g0c48wIs8PXZjxjxUmSK+eAULPGpaRDyFyMk84q2JveRfKTzcboe8JFzYPOO/Hr2YePM8PnaCO5RdTb3wnYq8pu9IPKxI+jzW5F+9q0cIuz83uL3Gfza8/FAYvQ6F8b0253K9yhPQvRId/r3t9Iw8yI+tvfQ5Yr369Na79p7BPFxWxLyw1WS9PlToPBT00zxl2wu9hGMIPd6JwDuLCjQ8u3hRvYw73L06hgc90GszPd8IyDw2ev+8NFv0vDa1Bj1+ZMs6aE21PDZvI7whrrC9rQBuvbQgkb0pQia/Hg8wus1yFjwYIL69z6uhvYuEET1n1AQ9cFuSvNegrDw88TA9AocRvtTWir2iv8a8mvQqvq7IDL5Z7io8iBwqPTKIMj3q25c82LsIvbSBsTyeNQ09anvQvVpGC71TpAi8LD8wPVFiFr3o7/i9Moohvbk5oLokgmS98u/pu7FjuLs=",
+        "base_map_name": "blk.14.exp_probs_b",
+        "col_slice": null,
+        "data_offsets": [
+          526392,
+          526904
+        ],
+        "dtype": "F32",
+        "f32_bytes": 512,
+        "f32_rule": "F32 identity",
+        "f32_sha256": "38fd57c14d28153bd3db6aa19223adaaeddcf7a9d777ca61a4e2c39b53280dbe",
+        "filtered_tensor": "model.layers.14.mlp.gate.e_score_correction_bias",
+        "mapped_name": "blk.14.exp_probs_b.bias",
+        "n_dims": 1,
+        "row_slice": null,
+        "shape": [
+          128
+        ],
+        "slice_bytes": 512,
+        "slice_sha256": "38fd57c14d28153bd3db6aa19223adaaeddcf7a9d777ca61a4e2c39b53280dbe",
+        "source_tensor": "model.llm.layers.14.mlp.gate.bias",
+        "tensor_map_name": "blk.14.exp_probs_b"
+      },
+      "weight": {
+        "absolute_start": 1332083040,
+        "base64": "i7ySOyA8IzxgvC69F718PJS8jDyouwO8Aj2nu6K7tjuAu766u7syOxE9rzxJuzo8Gr03O8C8Jjxlu/s8irzeOxQ8XLwTvHi8ZLnSPK88L7xDPEo8QbzQOZw7tLxZPM87czzdvOS5wDuNvL+8Kr0xPZS7QrwgPBy81LsnPBQ8fD3nPJq8yDzQu4s8wbwgvXo8Rjs6vMg8F7xQvJo8xrwFPQ08zTuFPDc9U7vAvOc7oDwdPXw8AjwNPAY6orv2Ow08zzsWO4G7u7sQO9E7Xj3NvDc9oDyHPNG7SzuHO9c7ejp0PLu8zDwVPFY8nDu+vAG817zoPCu8jLuqPFO88jwdPYg8uDzFO1y7JzyCu5C8JDzUuxC97jyMPGw8kbuEOxw8Ir3xPEe7tLyVPLm8nrwfvBQ87zv2vJi7lrzfu/C82rwDvYi60Lp1u948vbzhO6c7p7oiPBK8OzzKPMo8pDsRvU29fDwPPQe7HzypPC+8hrtDPbm6dLwBPSi7VTzQPBG9a7xdvK68Nz3HPGA8rjzgO/48g7wpPB+8ATyQvbm7bTxyPBS9CLwTPGy7BTxPvGQ85DkIPG07BrzKPH88ETwQPXQ7gbwwPGK79Dysuzi8iLvKPJ08orwrPF08BTyOvAG9vrxVvJc8GrvDPPM7rDskvdS8h7wZPZa7B70hPA09hTy5PPa82Du0Ox49aLyTu6Y8Lb3IO6i8AzyBu268BbzGPJ08HDzTvIO8k7xmvJu8CL07PQS9urz0uwQ83zucPBK967uKvI88KTtWvV67mzz+vDQ96bsbPEg8D7wGPUw8F70hu7M8CT1DvBi97bwAvS28j7ueO9W4MTz6vJs8GjuXPOW7Fb2tu/k6Aj0zPVk8DbwAvaS8KTyNPNm7uTtivJU89zyOu/I7XzskPHa87LzoPH08bTmbPJI8P7zePHM8xTz7Oc48LburPEM8NLyOPB49TbttvJq6o7sJvPc8vjupPPQ7mLxCvEY8Iz1qvSq8YLz3u5c8bL2SvBK9rTxTvCY8ZDw5O5A8NDvHu7482rwbPCw9Gj0svci7uDzuvHC8v7umu9U77jsEvFg8mbuCPAY8sDyXvDY77jzaOgi8v7wCPaI8gDyXO408ZT2kPOG8DjqBvKO8JjxNuxO9gbuoPB892zyhutw7HjpjPJk8rjwFvE487bpIPKO7ULx9u1C9p7uYPKM8FrwfPcM7YzyBvAI89TtCPK08/DyMvJi8jLxpPO88hbwwvGc7pTwfu7k80rtMvAK9Xz07PJQ72DrNvDM7ZLxMPC29aLoqPUi8iTyzuys9Krwavea8E7oTvOS7lLwpPVU8sLs9vJu7hjy4vL+5ZDyhu+A6M7ubvK27lbxTPA==",
+        "base_map_name": "blk.14.ffn_gate_inp.weight",
+        "col_slice": [
+          0,
+          512,
+          1
+        ],
+        "data_offsets": [
+          1331934624,
+          1332524448
+        ],
+        "dtype": "BF16",
+        "f32_bytes": 2048,
+        "f32_rule": "BF16 code << 16",
+        "f32_sha256": "5b3481ba8a06ece3de11ff7a1663d8224c56d813d195ab031719a076ca4bd520",
+        "filtered_tensor": "model.layers.14.mlp.gate.weight",
+        "mapped_name": "blk.14.ffn_gate_inp.weight",
+        "n_dims": 2,
+        "row_slice": [
+          0,
+          1,
+          1
+        ],
+        "shape": [
+          128,
+          2304
+        ],
+        "slice_bytes": 1024,
+        "slice_sha256": "265e7af292e4d8a8f5f5eda03f1a3ced1a4a1c99a8f1d9784991264872fe7533",
+        "source_tensor": "model.llm.layers.14.mlp.gate.weight",
+        "tensor_map_name": null
+      }
+    },
+    "15": {
+      "bias": {
+        "absolute_start": 676352,
+        "base64": "RbedPFk+nTxW+Uc9InzAveykrLxcHr+9LITbPKiVSr3wtIO6hXyKvBnFED39LAc9JjKRPJG+sTz0hwm96m3cvYYsgb2VmDk9EPX+PI2jnTwoOSs9dZOwu7BNkL01wN08gpw+val5ib10iBG/jKlmvCxrCD3xxHM63MifvFAC0b3MgL29lyeIvc3j7jxaEIq9MVklvuxlJD1mJFc8HGLivb602TzaBGC8YG/PvZrYF71+Qoo836goPSlCTzshvw69S/gdPUzUhL3q5qy9jadyvVjJlrzGRae8SJYCPByc1r0NTwU8U04iPT7+2bx2FA++8AWEPA6FvDxXfic9S+IMPTQdGb3ATwU9aAVDvbdEDTzU0ou85LrHPH7ZCb1o3gA9/OdHPNAzxL2A7Rq+Nn5NPKb0vb0MG4o8fhuPvbb4rTx8thE8hGZtvWvjJTyx7nw805WLvMAlIz3a78O9KLhqvaafmTwQDQW78Hs2vdYXlrz1Gre91GpHvcoHpr13/pg8sAV0PIa2fTxyeig924MWuuG/Mr2fnaA8/3HkO4wOZDuim8+9QYcFPKZnojzwP1u886wXvI4BDj1w1Ye9tbv/va5vET0lwSC9OW+XO0sUCD29RlM89un4u+871zzulEG8tyKtvAbNmL3ghSI9eLE6vEC5Hr0Ivp+9JSsvvPj4Kz0=",
+        "base_map_name": "blk.15.exp_probs_b",
+        "col_slice": null,
+        "data_offsets": [
+          527936,
+          528448
+        ],
+        "dtype": "F32",
+        "f32_bytes": 512,
+        "f32_rule": "F32 identity",
+        "f32_sha256": "32c936bc57dab2715b4aefdfd0b367e0d8981884b6edccdffd3dd019d18caf4e",
+        "filtered_tensor": "model.layers.15.mlp.gate.e_score_correction_bias",
+        "mapped_name": "blk.15.exp_probs_b.bias",
+        "n_dims": 1,
+        "row_slice": null,
+        "shape": [
+          128
+        ],
+        "slice_bytes": 512,
+        "slice_sha256": "32c936bc57dab2715b4aefdfd0b367e0d8981884b6edccdffd3dd019d18caf4e",
+        "source_tensor": "model.llm.layers.15.mlp.gate.bias",
+        "tensor_map_name": "blk.15.exp_probs_b"
+      },
+      "weight": {
+        "absolute_start": 1391278176,
+        "base64": "nzwNvb+8Zrs1vE262DzcvKm7Wrw+uwa8MD23u5c84jtTPSW8IDxyvOi80rrtOyY8JrzfvLE8oby6O208CL2WvLw7DDuJuza8BzyVvMq6yrzEuk89Ab0xPa+81LxwuqO8oTwpvc88MTusvFQ8AL2lPDm8PT1yu8A877tuPLa87rzzPMM857wBO2m7O7wjPJk8iLwavNg8tbzHuxY8ED1cPWk8ELoJPNc8KrxGOyE92Lo/PKS8xzxIPAC8KLy5PG+7RTxtvJ68lzqlPHM8KjuXvDq8arw0u1k8MjztOYW8Ir2Eu+G7w7oZuum7GDywvAy8Br3rOxY9WjzBOqg6N7yzPA69CbuGPAG9u7tOPNq6UbxHO6Y7iLxSPZ08zbxlOlg8Bb3FO568szuHPAE8rLxSuh68DjzjO6W8PLzHu9m8+bsEvGg7qTwoO408Xjy5u667YTxnvYI7jjwxO/O8B7y8PEG9oTzYvLU8LD3HPKc8n7y2u267Ir2Huek4jjvGPJK7pzpavLc8zDzNu8s87zxQvLS7Mz3Tuqs8izuEOai4wzugPKu7Oz2UvGY8VrycvMW7NT22PSO91Ltwuhe8+juKPLE8MLzmuwO9k7zbPFS76ruCu8Q8trsROjk9/zzBvCe8QTxJPRA8Drqwtdk8LrwQvBG8nzzyOxA5TbwqvJa7MDxUu+i6Az0FvN08ajyjvOQ71DwOuj681TzEvIM857yivCk9RL3vO/O8gTzYuzG7r7smPS69wzw1ux+86Tz8vKs8C7yBPGK8ljyEvQY9hDzDu0I9ALzNupU7RjxVvFi88bucvGe8yznmPB+9DzyEvBU7Gb0gPOO8Mrxmudw7zbu5vB692rqsvBk7tru9PLa8izvbvCi9TDxOPIg8IbyyPMK8RztJvKS7r7smPCe8hjwcvR48H713PEk8Y7wLuya9urvDuwE98boZvfi84Tw5PeO8dzyLOcK6uTxPPPA5jTysuXa6PDy+vC88CL2fPNE8aLzCu5A8B729u7y7RrtYO7a8OzyAvC08DD3Xu+Y8lrvaPHg8p7ygu/c7xzyUvEQ8j7sSu6+5KryYOyI7zDuDPBE9pzuxO2C8czxROhQ7Br2WPEA6Pz0xvJQ8Hj1sveE7CLyJPCS7mrzcvLE8CD14O3M9CjkOPB09fjuiu3k7Iju3PAC8NjwpPKO7IL2yvG486TvuPII8srsUPQI9GT29PGU8MzspO/I7e7uPOaw7vryAO0M7G7yRPDu7ojy7vKq8qLxRPKy8KTzxvPo76bvavGk7Ar3lOxI9eTzevGI81LwwveQ8Bz3IvE68r7yHuyw8o7sKPM08CbwLPIu8FTwevV89Rr0XvWK8rryquDW8ILxDuw==",
+        "base_map_name": "blk.15.ffn_gate_inp.weight",
+        "col_slice": [
+          0,
+          512,
+          1
+        ],
+        "data_offsets": [
+          1391129760,
+          1391719584
+        ],
+        "dtype": "BF16",
+        "f32_bytes": 2048,
+        "f32_rule": "BF16 code << 16",
+        "f32_sha256": "d63c1052954810b09fd9f7dfb218a893617185bfc9d168a6d17c9cd595579214",
+        "filtered_tensor": "model.layers.15.mlp.gate.weight",
+        "mapped_name": "blk.15.ffn_gate_inp.weight",
+        "n_dims": 2,
+        "row_slice": [
+          0,
+          1,
+          1
+        ],
+        "shape": [
+          128,
+          2304
+        ],
+        "slice_bytes": 1024,
+        "slice_sha256": "6bebfaf95924c6c5f1083ade6d3af5e2616d443c97ca791e462ea8e11a8b3c8d",
+        "source_tensor": "model.llm.layers.15.mlp.gate.weight",
+        "tensor_map_name": null
+      }
+    },
+    "16": {
+      "bias": {
+        "absolute_start": 677896,
+        "base64": "qOjJvAou7zwGONo8FhkbPczVTL8B8eG8nDeHvbVLJz0tgQ68Fh+fPIKj9zyWaXe9Puf6PJhsfbkE/3O9Eln2PN+kijyxQSU90rZPv8eLBz3x44w88kJEvF0K1Lz4/pE66eg+veLQgjzUAwU9mpeVvazBIj3s7g093iN9va11wjzcM+u4Xmw1vRovs7yZfrq6SxrPPE1Vp7xokJS9WxMjPZQkITxGOM+8ZJ8WPTQa/rxoAyA9/AgHPHqyF71WcBQ9EsIePahocrxaDp486B64PKNDn76gQRI9SCeqOzi6hbuMalO9uFwEPTItDb30XOO6A3cZPZukJD2m9Ku8JS35vKTyCrwQfn48v6K2vQSvJ70o5Do7UW4fu3EUCbsaIRI9ZDNAvSaLDD2GzYs8Sr+gvQqnkTvkbQ6+GsWbPGg9Cj0vzh89XrQgPEvHwTzWZJK9qsHCPA3Ln72+8R09GFmTvVATCzwI1aM89gMCvqGwr7yguRE9WPOOvDlVEz0q2SY8RH6jvUCC/zsrTwi+bP6vvIFTBj3mHxO9kucDPcLvc71oRYm7KnDcvazE7Lw5S7G9U1PhPC4q9bwf3xI7CE8yPPybmb2HEOE8SpQbPbHpRr27U4C9zxxWPC4go71+iNc8kBqfvVpXyzxwebK9BBWOujKqLDz90iw79/3QPOXG3zw=",
+        "base_map_name": "blk.16.exp_probs_b",
+        "col_slice": null,
+        "data_offsets": [
+          529480,
+          529992
+        ],
+        "dtype": "F32",
+        "f32_bytes": 512,
+        "f32_rule": "F32 identity",
+        "f32_sha256": "8aa8399739c13477271900f5e8a20d2fe9ce593d00ca7d710bb958e72b7ac3d7",
+        "filtered_tensor": "model.layers.16.mlp.gate.e_score_correction_bias",
+        "mapped_name": "blk.16.exp_probs_b.bias",
+        "n_dims": 1,
+        "row_slice": null,
+        "shape": [
+          128
+        ],
+        "slice_bytes": 512,
+        "slice_sha256": "8aa8399739c13477271900f5e8a20d2fe9ce593d00ca7d710bb958e72b7ac3d7",
+        "source_tensor": "model.llm.layers.16.mlp.gate.bias",
+        "tensor_map_name": "blk.16.exp_probs_b"
+      },
+      "weight": {
+        "absolute_start": 1450473312,
+        "base64": "FbwPPME7lDzhu5i60zsKPD+83rsRvAY8nzwPvBW87bw2O+i7ijyBPM88czwOvcW8p7zqug296TyVPBU8ozwcvJI7B7zjuy28PbwgPU48abznPKw94LuoO7u7CDzuORc5/jtLvYA7Crs4vMC7lryZPJ686LuzPHo8zjubPPa74bs5u7K8izmGvD47Trw/vYw8gjsavRo7/LuvukE7mruFvAo8Dz0kvCI9iLo5vZo7rzshPBC9czzDPPC7SzsKPCk7HzwDu+O8Ajz3u208yDtkvBc8zjxSvPi7irsKPPU8rTydPO68Wz06uNw6bDwovOc7WL0dPEC7kjkmPcC8ADyMPPU6dzvcPLS7UjwNvYm6bbzSOw47iT3EvO2737v7PF28Frw3uBm9a7oRvas84bxHOT88lzy6vAI9GDywOU08jTuEvLM8/7xPO1E9CzyhOyc8zDwhvGW8ozvPOx49NT2xvLe6vjrtvCY7RLw9PP46MjtSuqy8VrxnPIY8lbywOxS8HL0lvHm8aT0fPFS8lDyqvHe6qLwduka87zvYvJY7jLtUu568rrvZuuo6HTsdPO07TryXPS28BTwAPSI8sjzsO0M8Dr2fO0K7uzqGvZE8xrwUPWa8EDmquAc7hjusPNG8m7wMvB+89LtUvCC8uDyTvDO8SbwzPY87R7o4PEU8v7vCuQe9IL19vLS7Gzr4u5g7rLwavAc8m7tZvKw7WjynO9g8Mby/PHQ7q7qFvYs8ALx3vMm8AzwPPNA7EzsUvJI8YrxKOwc9u7tZvBI9gbtEvYY7IrxCPKg8qzyePM+8C7zYvJw8wjzYvKS7xLyovJu5H70vPNE6CT0Nvfc8mrzgu5C8xDxCvCE8hTyTPCu8C73Yu4K8CLtrPCE8qbtAvLk8pDzMPPE6nbnYOwm87jz3PAw8SDzcvOa7Ebzlu5m7Hz08PFM9pryPvIQ8dboeO5M7+rtXvHe8Gz1nuzE81juOOwa8vLyOPLM8jDwYvsq5dbwzOJS9GL6XPKW8kTuDu8K6KjuFvPC7nDy+u368E70GvVw7QTzuvMm7ejwVvB88xLuUO9M7sDumvJQ81zzLPE68xrsBuwa7NDzlu0G887tXPNq8ITyFPOA8GD0wPFO8ULyevMQ8bzwNPBy7rbx1vJ08Dz2Tu987growvM86UTyGPOy7fjxcPCi8zzs9O6A8/Tx2uwO8SbytPEG8GDw8vKU6STz0O847Bj2dvO273zwTu4Y7m7oKunY8cDwnPGI7iTqWvJm8iDzeumA7Nzztu808kLwqu0S7JDxoPA881Tz1vKY8uruZvHI7LzwCPJa8eLwCPNs8DLyFvA09orxSvGk8LjtHvFe84rwuvG08f7xtPQ==",
+        "base_map_name": "blk.16.ffn_gate_inp.weight",
+        "col_slice": [
+          0,
+          512,
+          1
+        ],
+        "data_offsets": [
+          1450324896,
+          1450914720
+        ],
+        "dtype": "BF16",
+        "f32_bytes": 2048,
+        "f32_rule": "BF16 code << 16",
+        "f32_sha256": "7fab316e8ecbf4dbb9f622dadf70d30975906116e376d8ac0a09dd506e5b7aa4",
+        "filtered_tensor": "model.layers.16.mlp.gate.weight",
+        "mapped_name": "blk.16.ffn_gate_inp.weight",
+        "n_dims": 2,
+        "row_slice": [
+          0,
+          1,
+          1
+        ],
+        "shape": [
+          128,
+          2304
+        ],
+        "slice_bytes": 1024,
+        "slice_sha256": "c84e4171ef29a73343fb30b298362672480b9db3dc8ba9637f757682a0f5ac23",
+        "source_tensor": "model.llm.layers.16.mlp.gate.weight",
+        "tensor_map_name": null
+      }
+    },
+    "17": {
+      "bias": {
+        "absolute_start": 679440,
+        "base64": "MbkoPSSHD77aYdk8i/39PD0yJD1I6UA9NoxDvxtFAz2fPOy7Uw/GPKjMgL2e7ZU8hcefve4ofj2I76y9VGEqPRwQlr1gb2g9ybYWvMYbCj3UCe48HAsmvaL+MD38HZi6jkgUvoPBZTxY01m+oj/kvdmYzTw+34E96qNKvjIbaTwyA8e9pK2YvRtzer081cw8GEBiPaSDEL1EFhw8X8RqPUEgbjygj4o90rK3ujYgfj0V4wM9fW4YvON5Yj3peVM9m/6rvRAaN7mjJEc9CvpTPW2oqjwC1ji8Zn4IPBpmCT1ynwE9G7AxviSuhj2MeAu9Yr1Kvd43dz13WpU9YUuKPd8dbDz/+FO+0bkoPYvjYju8FbW8BMw0vSfuXb0kA8+90c7Au8SZFrx29qI8/uT/PANkxbzOEE69roCPPeajx75wasE8vgjhvY4T7b2VOAw9TBQ2PQNXcz364Y68xaQOvqCJzb3iKCq/hnMUPVKmLDxgR1U93t8svdStRzysTwU5kVGyu8igLD0w+fe84oneuxjstTz+WVy9wEuKPf9/1zuOB009MoaLPVrFbb3i3dA85FcOvj4K5jy2CFq6hO3XPGhuaz04T5G8UOuUPASXLL1iUfQ8dK2DvCDA6ztM8/G9yM3bPPXIfj2A19i67asKPXrahz1Kr5C9Y5d7PXcECT0=",
+        "base_map_name": "blk.17.exp_probs_b",
+        "col_slice": null,
+        "data_offsets": [
+          531024,
+          531536
+        ],
+        "dtype": "F32",
+        "f32_bytes": 512,
+        "f32_rule": "F32 identity",
+        "f32_sha256": "51d8e795effb78d058cfa76c1f2785d8dd8b6c74c4796125f0a30de6e890f709",
+        "filtered_tensor": "model.layers.17.mlp.gate.e_score_correction_bias",
+        "mapped_name": "blk.17.exp_probs_b.bias",
+        "n_dims": 1,
+        "row_slice": null,
+        "shape": [
+          128
+        ],
+        "slice_bytes": 512,
+        "slice_sha256": "51d8e795effb78d058cfa76c1f2785d8dd8b6c74c4796125f0a30de6e890f709",
+        "source_tensor": "model.llm.layers.17.mlp.gate.bias",
+        "tensor_map_name": "blk.17.exp_probs_b"
+      },
+      "weight": {
+        "absolute_start": 1509963360,
+        "base64": "DbqwOyc8cLuLvD486jzGPHU7xLoDvKI8TzpvOwY9HrujvBo4QDi4PDG8DzzrO8C7obzzO1O8SDuSvKc7YbsDvHo8PTxyO0a8MDyTPAY9izs5PGo9ajyJvFw8lrwwPAc8lDsOvaM87zZpPDM6Er3qu2K8GjwSu2Y8J7xEPIO8BrylPLA83DzRu+I7Gbx0vRM90LwavME6cbxqO0I7YTx8OTM8QD2tPFM9U7xGvAy8ZDs/PI28tzxEvAG9Mbx3u248ejwrvDQ7F7xCPB68wjybutc8wzxxuzi8ZjyPu4w7+7zvPMw61TwjPLE8Xbt/u5U7bL1YO2A8dbu0PAK9t7kNPHY8YjwXPMs8mDs1vYQ7YLyMu9Q8Uj3Xu1q8Wzu3u1A9eLxOvPu8C7u1vHM8oLwfO868n7ucvH48UjolvOe7jrwCu7O7kbsKvOc8Wzu2u4Y7AT2ZvCa8WzzPvJw8pDkkvLO7LrqwPI48uztmvOA7nLyyPCs7UrwJPbg8ortWO5W8ljthvO86jDw2vLM8VrzbvHo82jvHuk6817vQO5I8vLtTvI+8LjsvO9e8vTucOQc6/TvcvBy9Hr3+PIU8Pj2LPJ07w7zJvDs7IjoEvFG8XL2EvC08AL0BPJy8XLxLvJW8RLwqvPI7PjwxvIW84TxCvOU6HbzkPPa8IL1zPJm7BT2+PBE8DLyfOyS9GL0OPAq7Wr2HOvC8PjsEvZU8vjx+vDc9z7zNu8A8KL06PH28tjvCO468izygvI88n7oPPW08Ljz4OzM7j7zSu5i7mDuyuRE9n7q8PHM8hTxPPZW7DLyYPNs8dTtUvJy8X7xsO3C8tTupPAg8izxUOxq8Fr0tvba7Cz2yvAs8ozx/PPA7kru4PB291zrxO0O6oTzZPIG7uDy5up67grypO0u9kTySu908ybwdPJs8G72HPLq85zwnPEA8PrzQvPI8g7zqOow8SDuLvFW8Gzu+PEU83juhvA28d7uhu9o7Ab1tvbe7AL00O1C7VL48Oi68oLsFvEa8GTxCO668ijk3vLm8+rxRvAW5HTyJPAc9RTzsusK8LjzhuwO95LwsPCi8ITxwPGu8uDyFOwy9kjwWvLk5ijqFu1+89TxvPLW8ibu0PEw8j7vnvO07yDwdu+k6Vbw7Opu7qjwwvAK8jzyEPLY8nzubvA08wzxQvLi8BLyTPHo8u7vXPLU8zjwlPNe7vjYiPBs8k7xKvCe81jx1PAo8Ybv2vPc8I7lJvOU7HD30Ozc7Iry6uze9Fj3gPIe71LzdvAE9qTs4upw8+jy/Oxe8pTzbvIw77btzu+2727taPFm6AryWPMo7Jj2wPIy8K72bPK48+ru7vNS8nryOtwu8KTxbPQ==",
+        "base_map_name": "blk.17.ffn_gate_inp.weight",
+        "col_slice": [
+          0,
+          512,
+          1
+        ],
+        "data_offsets": [
+          1509814944,
+          1510404768
+        ],
+        "dtype": "BF16",
+        "f32_bytes": 2048,
+        "f32_rule": "BF16 code << 16",
+        "f32_sha256": "66d8247954c5a05c2cfb8db3b5866a30b55435cc810a60482be2703400949596",
+        "filtered_tensor": "model.layers.17.mlp.gate.weight",
+        "mapped_name": "blk.17.ffn_gate_inp.weight",
+        "n_dims": 2,
+        "row_slice": [
+          0,
+          1,
+          1
+        ],
+        "shape": [
+          128,
+          2304
+        ],
+        "slice_bytes": 1024,
+        "slice_sha256": "4b3f3bcc30103a82d1964a77312877efa2d9163993d719b187bdc9904e175f9a",
+        "source_tensor": "model.llm.layers.17.mlp.gate.weight",
+        "tensor_map_name": null
+      }
+    },
+    "6": {
+      "bias": {
+        "absolute_start": 692296,
+        "base64": "ZglePU3THT3WA9a6qqjzvWhbsbzLIfO9KzBDPJxKHD2khVk9qEN/PNjOFzs0hxI9wjF2PYeCI77sFcc8vAStvVgDjb16GZe+2EEgPeu75Dxjeqa8bg3hvd8MUj2gvIU9NgNivQrmbz0Eol098mWDPepuDzzjRg49nKEuPcBNQryrVqI9Tr+9vYn6gz0G7Ug9yIZ2PdJSXz2gq6o98lgkPSjONToeoxM9ICYmPZ1cabzMZBw9yAQIPbRbSD0MvQg9am30utIBir2XKRg9MUiyvWD+sjxl4NI6BHSAPaO5oL1A74o9lpadvDAF1bx2gpg9uk+5PCbqDr3wGV89BqXVPGZG9TxMXYQ9tG6Du6N0dL2Ergc8MqmiPBC6ubvqkoY98LJkPX5O4DzYY2q98neNO4uo7Dw6KdQ8ME3ovIKC6rzJ5x+96eeYPVtlgT0eBEU9GMOXvkvcGDx0xg6+7DksvSb6Oz0KfEI9iKYMPQw7tjy24iM9mOOYvaJIoT1Q0xw8zXTdPALPv73mvHO81eADPRfQKLykfSW8xkMbPSBuRz3ze1W++C0bPXHrGL3GPVK88gDhPDH6/TxsRle8ZLeJvJpm6LxYbTw9BjMdvLWLdL11XDs9xMW2Pc8B0TrEMx49NUqIPXKB6zoiO5I7obSlvTAdI7zeOSk9BZctPdZoZLs=",
+        "base_map_name": "blk.6.exp_probs_b",
+        "col_slice": null,
+        "data_offsets": [
+          543880,
+          544392
+        ],
+        "dtype": "F32",
+        "f32_bytes": 512,
+        "f32_rule": "F32 identity",
+        "f32_sha256": "f03286abb57e3784e11964fdae97c78b5951be796d635f2953fc061ddaa06522",
+        "filtered_tensor": "model.layers.6.mlp.gate.e_score_correction_bias",
+        "mapped_name": "blk.6.exp_probs_b.bias",
+        "n_dims": 1,
+        "row_slice": null,
+        "shape": [
+          128
+        ],
+        "slice_bytes": 512,
+        "slice_sha256": "f03286abb57e3784e11964fdae97c78b5951be796d635f2953fc061ddaa06522",
+        "source_tensor": "model.llm.layers.6.mlp.gate.bias",
+        "tensor_map_name": "blk.6.exp_probs_b"
+      },
+      "weight": {
+        "absolute_start": 2114541408,
+        "base64": "1TwbvZs8nryqO8k8PDtROwg837ndO667MzylvDQ8Aj3Nuw86E7wZPLs79jtYPI290jwzPXK6JT1rPFe8RLxjvKC7nLyNPIA8T7tUPTm8v7xRvA09x7yPPIk8DTqgPKW8kjx7vH48Szs5vak8zLyEvCU9oDxlu/e7qjx7uwI92jx4u5s6KLyfPMM6VjxJuw686LwBvLs8Ar1uvK88hruPPJ07fbxDPHY8QLxKPEq8pDyPulS9RzzcPDI9pjy/vC6877yEu408/bzlOxc9ybrNPES7G7wxPPm88ruivPo7CrtYvME84TzHPCU8oLuZOE07Xjq8PA89f7zRPIs8WDqVurW8vjwyvby82jzcO5a8BTwVvUQ7Ar0UvI6847swvIY7njyfvAI8grnzO9I7zLu8PC69hzzdPMW7g7x9PDO8d7yJO5S8xLzoOXA96DuCvM27erzHPO08YLwqPKK8Ozzxu5Q7mTwQO2s9mTxsPC88T7yMuvS7PLwbu4c8sjzuPCc977xJPD08XjyTvOq8FjtHvBY9aLpCvK28jryEO+W4eLx2OCO9xTyovIe8Hbx4PAY8jTs2PPC8AL1ePOS80zsuPbk8nTykvI872LwEPAo8c7z+PK+7W7xIPUC81zsQvB08kjyvu6O8k7w9POm8kDxEvYQ8JTyNvQi9QDe6vO88brvRuyu8yzwivY066jy/PLE7hLu7vPW5Rj0Avec7tzwdPb48q7y7u6q7HzwiPZi78Lx4PK287bsUvHK8ezvuO9U7Hz2LvMw7zTsUu6i8YzwtvBq8WzsxvEm8obtdvMM8sjy+u1Q8w7tVPGE7pDyWPA27obynPL47LLxavDG96DyPuQE9uDsfvZ+80DxbPKY8Pj0pOuk7zzxyvIK9dbyyPLU8tbzfOw27u7wgOrS8Zzz7uzi9+bu3O5E8UjwFPUm91ryQPGm84rt/vGi8aTyjPU698bwPPYq70DsxPI277Ly8PPK8gbwOPC68PLz1u+A8DLsgvYw8nLz7O5m7RjvxPLu8LzxBPHe7yDwvPY+8qrzsPIm7Nb3SvBA8lzpFPKC7tbznvNQ7jjxEPKQ8NrxbPLa8+DwMvGS8IrxDuQo8/7pEvBI9C72WPEG8djxpPPo8nTslPDi9jLsZPQm8uTyaPEo8wbxmvL+85zyBvCa8G72VOn68srvAvD48XbxAO9O73TwQOSA8njzJvOM8/LyWvHE8H7w6PWu8mLyYvKg8MTwEuwA8OL0gPF07zbyDPJi8wDzdPJW50LvaO0K7pLwHvAk9irvhPKS8ALypvIi95zwZPZg81jxpvFA8mLxnPG46Ajyxu+C7DLpCPIW8Jb0RvDS81ry2O7Y8LryaPBU8gDvPuw==",
+        "base_map_name": "blk.6.ffn_gate_inp.weight",
+        "col_slice": [
+          0,
+          512,
+          1
+        ],
+        "data_offsets": [
+          2114392992,
+          2114982816
+        ],
+        "dtype": "BF16",
+        "f32_bytes": 2048,
+        "f32_rule": "BF16 code << 16",
+        "f32_sha256": "df9e4549b232a64d09e0c2e672fdcbee54339cb82f8a0236c1ba9ff1a4519016",
+        "filtered_tensor": "model.layers.6.mlp.gate.weight",
+        "mapped_name": "blk.6.ffn_gate_inp.weight",
+        "n_dims": 2,
+        "row_slice": [
+          0,
+          1,
+          1
+        ],
+        "shape": [
+          128,
+          2304
+        ],
+        "slice_bytes": 1024,
+        "slice_sha256": "da00d410bd08f2ac3ade252efaa2c32c4e19234490f33f8f963fad4ce4956286",
+        "source_tensor": "model.llm.layers.6.mlp.gate.weight",
+        "tensor_map_name": null
+      }
+    },
+    "7": {
+      "bias": {
+        "absolute_start": 693840,
+        "base64": "rCwzPKoRLz0kCni9gr47PcmFsjuY+5e8kGlevT/V7zyGqMG9mn5bPRV3CryGVS283DSHvCZXS73Z2rm7YKT8vQCIr7yEUKk9xHJzPDb2gL3EaZK9fi7OPM/twzzW+la9FSdHvXY2ez20QNi7HIVBPVLjyDuSMhM9Nsymva6hPDzggfI88MgNPVQSKD3rMg49JGrlPOumJDwwuAY93BSjvWIsK74YGOI8+62Jvfee/jwopRU9HsTsvIFmOrwRTnG8sd9ePQuJEL2qrLk8TrywvNwChbwDFhS9QFoKvZwyijxD3sc7nsDWvPq/JDymSW+997okPSjv3Dz/MF+9Xjp5vYtBl7xGeKQ8SA22vVleuLwlGEg9INkQPWyzfzxw+H28/p/pPOOxFz3mFh89tJZuPfsaLT2r0z89vX6HvWZ6S7wCK4Y8BO5kPK7WfT1WGo+7xEdsPKZtFD3K7zs8qHi6PCZ5sb0iGLG8qBp9Ovbu5DzGNkY9AqDSOhtkSjwO9ZK7X1l/PVqDt72axPy8J/uHPEoXPT0QL/s6+7eGvAxFHz3ZK9w73rnGuwwnlzwsvVY9vtyEPdk7vbyaoKK9JHn5OwL6ML1jcIA8eB6gOodP7TzW9m09e8LavZJu9DxE3L08eguIPeB9Zj0QSE89uPpWvagiYru+UBS9HpJyva2UaDs=",
+        "base_map_name": "blk.7.exp_probs_b",
+        "col_slice": null,
+        "data_offsets": [
+          545424,
+          545936
+        ],
+        "dtype": "F32",
+        "f32_bytes": 512,
+        "f32_rule": "F32 identity",
+        "f32_sha256": "40e0fe9893f3adefcf06960b34aa9d74eefb7798532e64bced9ba6c0c0f3cc8f",
+        "filtered_tensor": "model.layers.7.mlp.gate.e_score_correction_bias",
+        "mapped_name": "blk.7.exp_probs_b.bias",
+        "n_dims": 1,
+        "row_slice": null,
+        "shape": [
+          128
+        ],
+        "slice_bytes": 512,
+        "slice_sha256": "40e0fe9893f3adefcf06960b34aa9d74eefb7798532e64bced9ba6c0c0f3cc8f",
+        "source_tensor": "model.llm.layers.7.mlp.gate.bias",
+        "tensor_map_name": "blk.7.exp_probs_b"
+      },
+      "weight": {
+        "absolute_start": 2173736544,
+        "base64": "CL00vPK8kjzXPOM7/jzwvBW9sLsNOz+8Ej0ZPAM9Gr0gu/A8n7yHvCM9nTyLPJC74zxSu748srw+vK086bw+vD69xzxiO5i7WT0qPKW88DoNPV08pjz4O7a8Hz0yvHy8yDxPPKU8pDxzvKi7yTXCvG+7X7xOvPo70jyYPMS8Qz06vOq6Pbz4PLO8JjzVPPs7hjwoO4+7oTwKvYE8TzwLPei8gjwFOyA9Yb1pvQa8prsIvby8pTzKu6G69DtdOIu7SrwVPUq8XLw/PP48xzzJPJ28zTy1vIO8gruyPJ48ILw+PBE7xTwrvNg8Db2cuyY7Bj2ePM27kLzJu287EzwKvFK8abwOvNa8CjzdvCC7krxZvMQ7QDydu4G7sry7PEk7eTy1vI6827wLPV46RDuYPIA8yDzDuye9kLy0PI+8HrzIvAy9NzwWvaw8KTzzPHI8uDxGO6s7vDtyPJg8eDz1uk+7RTz1uws82jqbPEQ7Dr2fu5O717s/PNG80DwiPZw8rbyDPJ+7tTxyvOQ8+zx7vB68FLz8PIi8xTxavHs80zyrPPy7rzyDPSa77DuCPGI94DxhPEy86ztKPLG7DLyvOnQ85jusPMQ7mzxBvEC9hTwqPXE8IbwCPPY7zDyivGK8CDxfu5I8i7t4Ohm71zzUvKi8Nby0PE+8PT1dO7M8oTsWvWq8wjtzO9u6Gzv6PNC8iLz6PBS7xTsqvN86CjxyPME8R70fvYc5pLzMu+g73bxCPN+7Dj2ePKA8rLspO368Lzz5PAo9cTwoPAE96TyNPG88D7xfPFK81TqHvHq8izzlu1S8wTy1vFy9aTxDvKk7SLyzPJI8/bwevXo8qryRvGC8JTscPOm8pLxqPBe6kDyRPGm8ujyYvDq93TwiPaO7YrtuPK68kzwIPRO8czzGO7I8CDwKvJM8ELyMPA+92jwZPVY7f7ziPCk8qjxfPRC8U7xIvXk7MDwAPZs82ztGPbg84TwPvEw9cDyduw893bmgvKc6HL12PII8rbwWvIo8ZDwyvfc7P73cPDs96LyCujQ7pbwUu207jjykvF49+bsqu508CjxPPJ27qTrVulk8Rjw2OwO9AD0nvT+9fTxHvNy7L7wwPMc8pTtfPYQ9DjlmPdS8PT04vWE8mrwCvaQ7Tjx6OxQ9rroIvS699jv4Ou67ZzwavKM8jzy2vLo8kbs/vGy7fDx9Pa278Tx6uxu8sDwpPKq87zsLvM28Hzysulo9vrx3PEA81DyoPLq8gLxzPDu8rjo/O7C8Tzypu6W8aTp5u/U7tDsfOwA7Az0jPVU8uDwOvdE89rwkPC071ruHPLg8WbxTvKe88zuJvPs8lby7vAY9hTuPvF+8oLwQOw==",
+        "base_map_name": "blk.7.ffn_gate_inp.weight",
+        "col_slice": [
+          0,
+          512,
+          1
+        ],
+        "data_offsets": [
+          2173588128,
+          2174177952
+        ],
+        "dtype": "BF16",
+        "f32_bytes": 2048,
+        "f32_rule": "BF16 code << 16",
+        "f32_sha256": "96fd518acffadac0bfd8bd8dde4b12dc30d7b48cfa31a00119b871cf96754142",
+        "filtered_tensor": "model.layers.7.mlp.gate.weight",
+        "mapped_name": "blk.7.ffn_gate_inp.weight",
+        "n_dims": 2,
+        "row_slice": [
+          0,
+          1,
+          1
+        ],
+        "shape": [
+          128,
+          2304
+        ],
+        "slice_bytes": 1024,
+        "slice_sha256": "59160bad591a889d4242eded476ca2ce2515cfb50f4d25dcbe0b75da3b79dc55",
+        "source_tensor": "model.llm.layers.7.mlp.gate.weight",
+        "tensor_map_name": null
+      }
+    },
+    "8": {
+      "bias": {
+        "absolute_start": 695384,
+        "base64": "XnZavG4W/zy+3LY88LOgPaasA7vN3w+6p60HurkNkDworWA9TL+nvdKAqDzwwKa93vyOPMz2ET2XaY+85/c3PYoGdLuyIsY8soNsPXD6Gz0P4wE9Xgu3uxWqM7xYy4O9zuQ+O6S7tzzYPQm+OBgLvILznrtEavo8It4JPTTKzzyEOQC8B1EGPb79/Tz4T/Q8WgMOPWD5qDzbXoa9fh1FPfZcAT0iwL08WCgdvDMHDD1K5Uw9uGXcPLIBWrzzqSI8gPiLvKXEGT30Z9u8GG9CPUutOD0X0wc9WEFPvWKlwzxEJDs93DOzvDsmazxjnxO69thYPPhxTDxqb668bpe9va368DxgQCk97tATPch8nbwUvlM9XlkSPUzPjTyI+DY9vWgzPb5S+zqxBRE81GLQPLg52rvgv1o9cY/zO6crKztaeNi9xp7JPIAUOb1iGQo9PsJcPEzpeTw43ZC8s/X/PAPxTT1Ebw++vgwQvaOb9DvvPV89wn2QPRUiJr2DI4k8Wk6EvWq757x17ug80T9gPfyfxr1Z5YK6klWNvT6JZTw8F5A8vaWBvMrSfjsajuI8TNSGPGOKZz04ap88vKgLvFSaJz2JyBG9hsRWunIQnbwSGT098nsSPRg657x6iBY93FWEvcCMJL5IkWO8xrxzPeMVrzq+0RE8vniLPeBFmrw=",
+        "base_map_name": "blk.8.exp_probs_b",
+        "col_slice": null,
+        "data_offsets": [
+          546968,
+          547480
+        ],
+        "dtype": "F32",
+        "f32_bytes": 512,
+        "f32_rule": "F32 identity",
+        "f32_sha256": "170b27f0d0856722125ca3225a4ecd5af90dc9813ea4f113f2d08ef38b5f2b52",
+        "filtered_tensor": "model.layers.8.mlp.gate.e_score_correction_bias",
+        "mapped_name": "blk.8.exp_probs_b.bias",
+        "n_dims": 1,
+        "row_slice": null,
+        "shape": [
+          128
+        ],
+        "slice_bytes": 512,
+        "slice_sha256": "170b27f0d0856722125ca3225a4ecd5af90dc9813ea4f113f2d08ef38b5f2b52",
+        "source_tensor": "model.llm.layers.8.mlp.gate.bias",
+        "tensor_map_name": "blk.8.exp_probs_b"
+      },
+      "weight": {
+        "absolute_start": 2232931680,
+        "base64": "vbwrvBE7KLzkPLC7Eb04PEC63jx2O3S98DupvKW8irxYuzY7wrshO7M7NTpKOny8AjySvGM8oLzZPLi8gzv5OwK9zzwWvRy8yDxiPCC8rzqGPLw7S7wRvHO8ATxJPcK8NzmKvDk9vjzsvD48hLxEvKi7DD2Fu7i8ST1kO0283DvovPK78jtGvAU9ajwtPJw8ZztdvI47LLxmua88hDs2Pcu7jbzEPI+6ZLyiPLW6oTy6vDa86DzxOxs4+DuSvB88W71hPBC8iTuvvN08wbwJvWu8xzwJO7Q79rw9vBe8orz9O8e8YT3WurM8Sb0HvPq7ljkvPcQ8Mb2KPJo8H7wGPS+6Sjy3PI87/rw2u6e8J7wYPVU8jTunO9o8qbyru7C8pTsEPPO8H72CuwK9lTuoOjY8hLuVvPE7Lb3hOge9vrw7vZU827utvIQ8Gjzcum88zDwvvK68OLyyPIs7njrrvNW8TzyoPM68JjyaOv28Q7xxO/e7pTxxOq28wDw8PRO8gzzZvNy7NT3fPC09WzyLPJe8DryKPFe9qzqLvD28hT3yPJk7ojwEPV67CzzEu1U8kTzfPLi8rzyNu7i8z7yXuxo9kry8PKU8fbxavAy8SjztPN27mbunPKu8xDxZu6e8mTwNvQQ9DjqFPD89uzzYvNW8mTyAPG29Xb17ujE8jzoevZ+87DyvO3Q8ZLwCPFO8f7xXPAG9zLmOvEA9dzx8PCm70zuYu4E8FL1RPLg8i7yTPIE8wTwLOYY7TjxkPKK7Njw9POC7+DzzuvQ8wDyjvDO6cLxdPJ878bulvKU8Mr0APIm77bsXPA29jbylvPo6wrw1PbK7nby3vNg8D73IO1e8IjwlOpI7Yj1nPOq8UrtqO5m8/Ts/Oyi9wDwVvI085juivNO8+TvIPMk8e7pRPOg8HrgVvDk8sDtNPLy6zjviPEO5+jnUO0+8C7sSPJi8BTtzvNq7ebtsvGo8f7y7uwO9qzwWPag8/jyaOr873DziPJG86Lx2urQ8nLyPvA69fjyMvNk77rxePHG8hbq8uyg90DvlvAI7nDt8vJs8Cb2wu4w7trtoPJk8/zusvMM7r7znvB28zjtAu1u8gryDPEM867zvuyo80jzHPIU8lzy3PAW88bxUvAA8MzzavGK8nzpYvGI9YzwgvRq9wzsHu4w7JDqePLa8ELwpOzy8Crrguzo8OzzjPBA88DyjvOc8njzWPNu7RjxZu9I73LwBPLU8przXvPQ8LLySvJM7bjzBOi49jLyOPHc7ZLyBPAq8XjqMu7y8Cr3cOj06tTyfPA68+jzZuwy9gLwJvCE8K7rgOwE8sbw4vEm8ED3+u3S8r7wtveY8hLw/Pfo8ijvRvA==",
+        "base_map_name": "blk.8.ffn_gate_inp.weight",
+        "col_slice": [
+          0,
+          512,
+          1
+        ],
+        "data_offsets": [
+          2232783264,
+          2233373088
+        ],
+        "dtype": "BF16",
+        "f32_bytes": 2048,
+        "f32_rule": "BF16 code << 16",
+        "f32_sha256": "51ac0785afe587e8ec8b060e2f3e5c700f6c239a50dfe60106ee3e6054baa476",
+        "filtered_tensor": "model.layers.8.mlp.gate.weight",
+        "mapped_name": "blk.8.ffn_gate_inp.weight",
+        "n_dims": 2,
+        "row_slice": [
+          0,
+          1,
+          1
+        ],
+        "shape": [
+          128,
+          2304
+        ],
+        "slice_bytes": 1024,
+        "slice_sha256": "6fab4cbd280dd7aeea8856b2b435ae68d8bb3840c88e4a640f8b6ae6f3fabd65",
+        "source_tensor": "model.llm.layers.8.mlp.gate.weight",
+        "tensor_map_name": null
+      }
+    },
+    "9": {
+      "bias": {
+        "absolute_start": 696928,
+        "base64": "+KLhPE9ZSTwkqCY9LXAnPSAEuTwwDJc7cQDgPE9tAr59WBE9RsURPTwZ7DyqMbS8VRP2vCxP47ysTza7IegDO67bfr2skhM9oopYPbjHwrwUqv687OpbPOQozjxpIRI5D/OJPOJhizwiKBm91pSVvbA4pTwgnV88x7KCPNCZJr1Gnx08yrakO/5tnLx/m9Y8nAZQPdpq3LsWRRQ9uP1cPBcZn7yo/VK64VLJvALoQr3wq3G91YF0vXZiGzx8+VI9M/WJPFoB+72Q8V+8LtpzPJ+Imru/cJg8VTK+u2i5ej1mCBE9SutqvAaBjjwQqj88rVzZO+RCd7xEp229aMVeOk3FFD0cyxS9MwQQvTi9kbgEV+u8KF3iPKbZm7xxP6+9cv7VvGlZIDukG6q9rAeZPHcEar3O6Ni8KSM8ve4Fl7wXkNa87nuJOwRr87ydx208cNoJPdYMkb3yq5s7RREJvaw9Fz3RfUk86M+lO2rCHjwoc1K92KLFuFqb2rzOBxc9/H4WPSzPjDyNxNi70j2MPEEu2js22Fi9sAz2PFigGz0gDi87RrrvvL+gsLs4acg4wyh6vKxyCT3/pIC9BFF3PAIuoDy+eNi8KXYEOux+Iz3omL86qwnrPOcrqDwW34U8TMqLPHWEATzIp6s8upzzvD4mMzytcPC8SN8FvvC//Tw=",
+        "base_map_name": "blk.9.exp_probs_b",
+        "col_slice": null,
+        "data_offsets": [
+          548512,
+          549024
+        ],
+        "dtype": "F32",
+        "f32_bytes": 512,
+        "f32_rule": "F32 identity",
+        "f32_sha256": "0b6f0ce294ba73ece4fdcd071b92f5efc749e1f9a48ba1f44289ef2f76f5eaa6",
+        "filtered_tensor": "model.layers.9.mlp.gate.e_score_correction_bias",
+        "mapped_name": "blk.9.exp_probs_b.bias",
+        "n_dims": 1,
+        "row_slice": null,
+        "shape": [
+          128
+        ],
+        "slice_bytes": 512,
+        "slice_sha256": "0b6f0ce294ba73ece4fdcd071b92f5efc749e1f9a48ba1f44289ef2f76f5eaa6",
+        "source_tensor": "model.llm.layers.9.mlp.gate.bias",
+        "tensor_map_name": "blk.9.exp_probs_b"
+      },
+      "weight": {
+        "absolute_start": 2292126816,
+        "base64": "ZrxrPO28sLxluoC5qzyEvLi8oDuQO+S8Lz2tvA69PrxqvDC8j7wzvAQ81byVPNS7N7y6O6463jyOPDu9ubv0OwO837yEvHW8mzttPKy7L7wQvBQ8kjw2PD08lryeO907ijuRvM87h7xFvcs8i7qRPIc7Tj3ju/q8nLy6u/y8obv+PLm8BbyKPAy9FTuTPMC8/bqqvI66WLwLvQc99LucPLi7T7x6O0g74juXucq74jzGvMC8rrtgu4K9izo5vTU84rwuPXe6iTv4vCY7JbuqPDO8rzvoPAe9ijrjPIU8H71WvN48wDw+vNI8RroOvaG8Hry+vNY8Dz24PGE48LyYubw8arsAO8s7hLsSPbW8J7yQvPA7+DsyPEA917wivYQ8RjxAPEC8Tjv5Oqc8hLw7vOO8ALtCvVC7qLzJPGo6yDeGvMc8Dr0KvSo8nzyqPAa8q7rguwe8KDzvPLw7SjtEvCK7Iju/OxG8UD10vAW9/rwfPN47uDu9PLo8EjxEPTm9wrvQvBM8dby6vBE9w7wivFA8QjqBvI47vjxDPII8oDz6PCw7Bj3IvIk7TLzpvIg87by5PPw8qDwyPY47GL0bPdM8drwPPVw8NrzWO8q7TjwgPC+8Ar0APVS8jzw+vIW5uDvlPK27Zr0FPOc82TzGvI46KrtOvCa8Bj3Bu5s9crwJvRG7hzyUPGE8/zgtvAa9Db2Lu8O7gbzHPOw8kLuyO3o8LL22vKC8xjtQvBy8TTyhvOC7kbyRPGe80jrBujI8B72svGK8KbyoPFI84DkEvQg9+jy0PDg8Yzqvujm8QLzzO6Q84zvBuly8aDu9PI68z7wzvLw8gT2AvLw8XryGusY8ELxkvNu8g7qtPOE8AjwGPYm9bLo3vJM7kzzWPLy7ND15O7a70rw/PRS8SDziO4k73zzTuiM96TyNPMy8nLvmu0y8p7xMPAq8Dj0DPE+7Tbx9vci8tztdvJG8vrzEO+87MDyWPCe8+LzqPBm8qzypvHU8Ar11uwG9lDyxvPq7Aj0UPeg7MbyHPBA8TrxLPGu71bygul08+TwNPZa8qrzbPIO6kbzDPGE8m7wNPA68bT1IveE8dTtnOyS98LwEPIc8D7nivPY6sTzEPJU8kLsNuxq8Prysu1q97LsTPLW7Hr0UvIm7azz9vIG8u7wMOxk90DzHPOC8PrgzPKG8mjzdPH88GDwfPIe6fbvrvOE8B7u+PIQ88DtOvDY9kDh9PCI8QLxAPc681ru5vLS8bDsiPdU887u+PG67DjvhvIO7EDvHPLa7t7yNu1C8aDytPDW8j7vPvNy71byzPBK8Rz05PCE9Vbwbvcq8QLs5O608Hz1oPGk8P72ku6g6Zrtouw==",
+        "base_map_name": "blk.9.ffn_gate_inp.weight",
+        "col_slice": [
+          0,
+          512,
+          1
+        ],
+        "data_offsets": [
+          2291978400,
+          2292568224
+        ],
+        "dtype": "BF16",
+        "f32_bytes": 2048,
+        "f32_rule": "BF16 code << 16",
+        "f32_sha256": "9095eb031594209ba8b47d3e50dd0de42288e11809c3d289d3a567ca79c68993",
+        "filtered_tensor": "model.layers.9.mlp.gate.weight",
+        "mapped_name": "blk.9.ffn_gate_inp.weight",
+        "n_dims": 2,
+        "row_slice": [
+          0,
+          1,
+          1
+        ],
+        "shape": [
+          128,
+          2304
+        ],
+        "slice_bytes": 1024,
+        "slice_sha256": "ee1f7c73e992f2d5387c2bdab6830dd308a7d8028d4937b15d47c8a1f5778d6f",
+        "source_tensor": "model.llm.layers.9.mlp.gate.weight",
+        "tensor_map_name": null
+      }
+    }
+  },
+  "note": "MoE router gate precision, name routing and F32 emission bit-exactness on the leading 512 BF16 values (1024 bytes) of gate.weight and all 128 F32 values (512 bytes) of gate.bias for each of the 12 core loop layers 6..17; no full checkpoint, no engine run, no timing",
+  "provenance": {
+    "byte_end": 148415,
+    "byte_range": "bytes=0-148415",
+    "byte_start": 0,
+    "checker_reads_cache": false,
+    "data_base_offset": 148416,
+    "fetched_bytes": 148416,
+    "fetched_out_of_band": true,
+    "header_len": 148408,
+    "header_sha256": "a154b6ce2ead7032e9c0edcdcf020bf819a35f5078a36cce90938abe4d2c5247",
+    "n_tensors": 1244,
+    "network_access_in_checker": false,
+    "note": "The 24 bounded router slices were fetched once out of band from the real HF checkpoint. The checker decodes only the embedded bytes; it makes no network calls and opens no cached checkpoint file. Slice byte ranges use absolute file offsets, which are data_base_offset plus the header data_offsets.",
+    "slice_ranges": {
+      "10": {
+        "bias": "bytes=668632-669143",
+        "weight": "bytes=1094998368-1094999391"
+      },
+      "11": {
+        "bias": "bytes=670176-670687",
+        "weight": "bytes=1154488416-1154489439"
+      },
+      "12": {
+        "bias": "bytes=671720-672231",
+        "weight": "bytes=1213692768-1213693791"
+      },
+      "13": {
+        "bias": "bytes=673264-673775",
+        "weight": "bytes=1272887904-1272888927"
+      },
+      "14": {
+        "bias": "bytes=674808-675319",
+        "weight": "bytes=1332083040-1332084063"
+      },
+      "15": {
+        "bias": "bytes=676352-676863",
+        "weight": "bytes=1391278176-1391279199"
+      },
+      "16": {
+        "bias": "bytes=677896-678407",
+        "weight": "bytes=1450473312-1450474335"
+      },
+      "17": {
+        "bias": "bytes=679440-679951",
+        "weight": "bytes=1509963360-1509964383"
+      },
+      "6": {
+        "bias": "bytes=692296-692807",
+        "weight": "bytes=2114541408-2114542431"
+      },
+      "7": {
+        "bias": "bytes=693840-694351",
+        "weight": "bytes=2173736544-2173737567"
+      },
+      "8": {
+        "bias": "bytes=695384-695895",
+        "weight": "bytes=2232931680-2232932703"
+      },
+      "9": {
+        "bias": "bytes=696928-697439",
+        "weight": "bytes=2292126816-2292127839"
+      }
+    },
+    "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/main/model-00001-of-00001.safetensors"
+  },
+  "reference": {
+    "aggregate": {
+      "bias_f32_bytes": 6144,
+      "bias_slices": 12,
+      "bias_values": 1536,
+      "layer_count": 12,
+      "weight_f32_bytes": 24576,
+      "weight_slices": 12,
+      "weight_values": 6144
+    },
+    "aggregation": "AND across all 12 layers; each layer must pass, no vacuous OR",
+    "bf16_rule": "each 16-bit BF16 code shifted left by 16 into an IEEE754 F32 bit pattern",
+    "kind": "independent pure-python BF16-to-F32 bit shift, no torch and no gguf imports",
+    "output_bytes": {
+      "bias": 512,
+      "weight": 2048
+    },
+    "output_values": {
+      "bias": 128,
+      "weight": 512
+    },
+    "roundtrip_internal_regression": true
+  },
+  "schema_version": 1,
+  "scope": "MoE router gate precision, name routing and F32 emission bit-exactness on the leading 512 BF16 values (1024 bytes) of gate.weight and all 128 F32 values (512 bytes) of gate.bias for each of the 12 core loop layers 6..17; no full checkpoint, no engine run, no timing",
+  "scope_flags": {
+    "core_layers_6_through_17": true,
+    "full_checkpoint": false,
+    "full_checkpoint_parity_claimed": false,
+    "item_b": "NO_GO_BLOCKED",
+    "no_engine_run": true,
+    "no_graph_execution": true,
+    "no_timing": true,
+    "real_weight_slice": true,
+    "speed_claim": null,
+    "speedup_claimed": false,
+    "tensor_or_logits_parity_claimed": false
+  },
+  "speed_claim": null,
+  "summary_expectations": {
+    "checks_passed_equals_total": true,
+    "item_b": "NO_GO_BLOCKED",
+    "speed_claim": null,
+    "verdict": "PASS"
+  },
+  "summary_path": "tools/audit/M61_ROUTER_GATE_ALL_SUMMARY.json",
+  "weight_slice_bytes": 1024
+}
